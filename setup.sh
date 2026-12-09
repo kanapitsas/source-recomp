@@ -96,10 +96,12 @@ fi
 
 # Per game: title, Steam app and depots (tools/games.py), and the
 # Steamworks.NET release whose libsteam_api.dylib has the SDK the game asks for.
-game_info() {  # game id -> TITLE APPID LINUX_DEPOT STEAMWORKS_* APP_NAME LOG_NAME
+game_info() {  # game id -> TITLE APPID LINUX_DEPOT LINUX_MANIFEST STEAMWORKS_* APP_NAME LOG_NAME
+    LINUX_MANIFEST=   # empty: the current release
     case "$1" in
     portal2)
         TITLE="Portal 2"; APPID=620; LINUX_DEPOT=661
+        LINUX_MANIFEST=8940703274703023246   # config/game-depot.json: the release the roots were found on
         STEAMWORKS_VERSION=20.1.0
         STEAMWORKS_SHA256="3be79e6bdf53c86210267bf39f46362bb839130896006aec26364c5efc37e314" ;;
     hl2)
@@ -472,7 +474,7 @@ for id in ${SKIPPED[@]+"${SKIPPED[@]}"}; do
   game data was not found. Install Portal 2 with Steam (or download_depot 620 621), then re-run."
     else
         SKIPPED_NOTE="$TITLE is installed but its Linux binaries were not found: to add it, type
-  download_depot $APPID $LINUX_DEPOT in the Steam console (open steam://open/console), then re-run."
+  download_depot $APPID $LINUX_DEPOT${LINUX_MANIFEST:+ $LINUX_MANIFEST} in the Steam console (open steam://open/console), then re-run."
     fi
     warn "$SKIPPED_NOTE"
 done

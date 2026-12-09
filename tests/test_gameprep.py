@@ -79,19 +79,54 @@ class GamePrepTests(unittest.TestCase):
             pinned.write_text(json.dumps({'depot_id': 661, 'manifest': '123', 'sha256': {
                 'bin/linux32/engine.so': sha(b'old'), 'bin/linux32/tier0.so': sha(b'same')}}))
             config = {'linux_root': str(root)}
-            modules = [(root / 'bin/linux32/engine.so', 0, 0), (root / 'bin/linux32/tier0.so', 0, 0),
-                       (root / 'bin/linux32/vbsp_tool.so', 0, 0)]   # not pinned: ignored
+            modules = [(root / 'bin/linux32/engine.so', 0, 0), (root / 'bin/linux32/tier0.so', 0, 0)]
             with mock.patch.dict(gameprep.games.GAMES['portal2'], depot=str(pinned)):
-                self.assertEqual(gameprep.depot_mismatch(config, modules)[0], [])
+                check = lambda mods, exact=True: gameprep.depot_mismatch(
+                    config, gameprep.module_hashes(config, mods), exact)[0]
+                self.assertEqual(check(modules), [])
+                # An extra module moves every later base: the game refuses it, the map compiler
+                # (its own module set) does not, and neither needs the modules it leaves out.
+                (root / 'bin/linux32/extra.so').write_bytes(b'')
+                extra = modules + [(root / 'bin/linux32/extra.so', 0, 0)]
+                self.assertEqual(check(extra), ['bin/linux32/extra.so (unexpected)'])
+                self.assertEqual(check(extra[1:], exact=False), [])
+                self.assertEqual(check(modules[1:]), ['bin/linux32/engine.so (missing)'])
                 (root / 'bin/linux32/engine.so').write_bytes(b'updated by Valve')
-                differ, info = gameprep.depot_mismatch(config, modules)
-                self.assertEqual(differ, ['bin/linux32/engine.so'])
-                message = gameprep.depot_message(config, differ, info)
-                self.assertIn('engine.so differs', message)
-                self.assertTrue(message.startswith('error: ') and message.count('\n') == 1)
+                problems, info = gameprep.depot_mismatch(config, gameprep.module_hashes(config, modules))
+                self.assertEqual(problems, ['bin/linux32/engine.so'])
+                self.assertEqual(check(modules, exact=False), ['bin/linux32/engine.so'])
+                message = gameprep.depot_message(config, problems, info)
+                self.assertIn('changed: engine.so;', message)
                 self.assertIn('download_depot 620 661 123', message)
+                self.assertTrue(message.startswith('error: ') and message.count('\n') == 1)
             # Games without a pinned release are not checked.
-            self.assertEqual(gameprep.depot_mismatch({'linux_root': str(root), 'game': 'hl2'}, modules)[0], [])
+            hl2 = {'linux_root': str(root), 'game': 'hl2'}
+            self.assertEqual(gameprep.depot_mismatch(hl2, gameprep.module_hashes(hl2, modules))[0], [])
+
+    def test_builds_refuse_prep_from_another_release_or_without_the_check(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prep = root / 'prep'
+            prep.mkdir()
+            pinned = root / 'depot.json'
+            sha = hashlib.sha256(b'old').hexdigest()
+            pinned.write_text(json.dumps({'depot_id': 661, 'manifest': '123',
+                                          'sha256': {'bin/linux32/engine.so': sha}}))
+            config = {'linux_root': str(root)}
+            entry = {'path': str(root / 'bin/linux32/engine.so'), 'depot_path': 'bin/linux32/engine.so'}
+            with mock.patch.dict(gameprep.games.GAMES['portal2'], depot=str(pinned)), \
+                    mock.patch.dict(gameprep.os.environ, {}, clear=False) as environ:
+                environ.pop('P2_ANY_DEPOT', None)
+                self.assertIn('without the depot check', gameprep.prep_problem(config, prep))
+                (prep / 'plan.json').write_text(json.dumps([{'path': entry['path']}]))   # before the check
+                self.assertIn('without the depot check', gameprep.prep_problem(config, prep))
+                (prep / 'plan.json').write_text(json.dumps([dict(entry, sha256=sha)]))
+                self.assertIsNone(gameprep.prep_problem(config, prep))
+                (prep / 'plan.json').write_text(json.dumps([dict(entry, sha256='0' * 64)]))
+                self.assertIn('download_depot 620 661 123', gameprep.prep_problem(config, prep))
+                environ['P2_ANY_DEPOT'] = '1'
+                self.assertIsNone(gameprep.prep_problem(config, prep))
+            self.assertIsNone(gameprep.prep_problem({'linux_root': str(root), 'game': 'hl2'}, prep))
 
     def test_portal2_depot_file_lists_the_pinned_manifest(self):
         pinned = json.loads((gameprep.games.ROOT / 'config/game-depot.json').read_text())

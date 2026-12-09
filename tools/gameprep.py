@@ -69,38 +69,68 @@ def plan(config, tool=None):
     return result
 
 
-def depot_mismatch(config, modules):
-    """Modules of `modules` (plan()) whose SHA-256 differs from the game's
-    depot file (games.py `depot`), as paths relative to linux_root; [] when
-    the game pins no release. Modules the file does not list are not checked
-    (the map compiler's)."""
-    game = games.profile(config)
-    if not game.get('depot'):
-        return [], None
-    pinned = json.loads((games.ROOT / game['depot']).read_text())
+def module_hashes(config, modules):
+    """{path relative to linux_root: SHA-256} of the modules of `modules`
+    (plan()) that come from the Linux depot."""
     root = Path(config['linux_root'])
-    differ = []
+    hashes = {}
     for path, _, _ in modules:
         try:
             name = path.relative_to(root).as_posix()
         except ValueError:
-            continue
-        if name in pinned['sha256'] and hashlib.sha256(path.read_bytes()).hexdigest() != pinned['sha256'][name]:
-            differ.append(name)
-    missing = [name for name in pinned['sha256'] if not (root / name).is_file()]
-    return differ + missing, pinned
+            continue   # system libraries, game libraries of the data depot (Mel)
+        hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return hashes
 
 
-def depot_message(config, differ, pinned):
+def depot_mismatch(config, hashes, exact=True):
+    """Depot files of `hashes` (module_hashes()) that are not the release of
+    the game's depot file (games.py `depot`): different bytes, and with
+    `exact` (the game, not the map compiler) also unexpected or missing
+    modules, since any module changes the layout. ([], None) when the game
+    pins no release."""
+    game = games.profile(config)
+    if not game.get('depot'):
+        return [], None
+    pinned = json.loads((games.ROOT / game['depot']).read_text())
+    expected = pinned['sha256']
+    problems = [name for name, sha in hashes.items() if name in expected and sha != expected[name]]
+    if exact:
+        problems += [f'{name} (unexpected)' for name in hashes if name not in expected]
+        problems += [f'{name} (missing)' for name in expected if name not in hashes]
+    return problems, pinned
+
+
+def depot_message(config, problems, pinned):
     """One `error:` line: the installer shows the last one (installer/Installer.swift)."""
     game = games.profile(config)
-    shown = ', '.join(Path(name).name for name in differ[:6]) + (', ...' if len(differ) > 6 else '')
+    shown = ', '.join(Path(name).name for name in problems[:6]) + (', ...' if len(problems) > 6 else '')
     command = f'download_depot {game["steam_appid"]} {pinned["depot_id"]} {pinned["manifest"]}'
     return (f'error: the Linux binaries in {config["linux_root"]} are a release this checkout does not support '
-            f'yet ({shown} {"differs" if len(differ) == 1 else "differ"}; Valve updated Portal 2 on 7 December 2026, '
+            f'yet (changed: {shown}; Valve updated Portal 2 on 7 December 2026, '
             f'see https://github.com/kanapitsas/source-recomp/issues/75). Get the supported release: open '
-            f'steam://open/console, type "{command}", wait for "Depot download complete", then build again. '
-            f'P2_ANY_DEPOT=1 skips this check.\n')
+            f'steam://open/console, type "{command}", wait for "Depot download complete", then build again '
+            f'(./setup.sh takes linux_root from config/local.json first: pass it the downloaded depot_{pinned["depot_id"]} '
+            f'folder as its second argument). P2_ANY_DEPOT=1 skips this check.\n')
+
+
+def prep_problem(config, prep_dir):
+    """Error line when the prepared modules in `prep_dir` (plan.json written
+    by main()) are not the pinned release, None when they are or the game
+    pins none: build_game.py and build_ios.py check it, so prep made before
+    the check, or from another release, never reaches the lift."""
+    if os.environ.get('P2_ANY_DEPOT') or not games.profile(config).get('depot'):
+        return None
+    try:
+        entries = json.loads((Path(prep_dir) / 'plan.json').read_text())
+    except (OSError, ValueError):
+        entries = []
+    hashes = {e['depot_path']: e['sha256'] for e in entries if 'depot_path' in e}
+    if not entries or any('sha256' not in e for e in entries):
+        return (f'error: {prep_dir} was prepared without the depot check: run python3 tools/gameprep.py '
+                f'--game {games.profile(config)["name"]} first\n')
+    problems, pinned = depot_mismatch(config, hashes, exact=not any(e.get('tool') for e in entries))
+    return depot_message(config, problems, pinned) if problems else None
 
 
 def main():
@@ -116,13 +146,21 @@ def main():
     default_build = 'build/tools/vbsp' if args.tool else games.profile(config)['build_dir']
     args.out = args.out or games.ROOT / default_build / 'prep'
     modules = plan(config, args.tool)
+    hashes = module_hashes(config, modules)
     if not os.environ.get('P2_ANY_DEPOT'):
-        differ, pinned = depot_mismatch(config, modules)
-        if differ:
-            parser.exit(1, depot_message(config, differ, pinned))
+        problems, pinned = depot_mismatch(config, hashes, exact=not args.tool)
+        if problems:
+            parser.exit(1, depot_message(config, problems, pinned))
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / 'plan.json').write_text(json.dumps([{'path': str(p), 'base': hex(base), 'size': size}
-                                                 for p, base, size in modules], indent=2) + '\n')
+    root = Path(config['linux_root'])
+    def entry(p, base, size):
+        result = {'path': str(p), 'base': hex(base), 'size': size}
+        if args.tool: result['tool'] = args.tool   # map compiler: only its pinned modules are checked
+        name = next((n for n in hashes if root / n == p), None)
+        if name: result.update(depot_path=name, sha256=hashes[name])
+        else: result['sha256'] = hashlib.sha256(p.read_bytes()).hexdigest()
+        return result
+    (args.out / 'plan.json').write_text(json.dumps([entry(*m) for m in modules], indent=2) + '\n')
     command = [sys.executable, str(Path(__file__).with_name('elfprep.py')), '--out', str(args.out),
                '--program', f'{args.tool}_linux' if args.tool else games.profile(config)['program']]
     command.extend(f'{p}@{base:#x}' for p, base, _ in modules)
