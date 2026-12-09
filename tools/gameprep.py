@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Prepare the real game's Linux modules using a local installation config."""
 import argparse
+import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -67,6 +69,40 @@ def plan(config, tool=None):
     return result
 
 
+def depot_mismatch(config, modules):
+    """Modules of `modules` (plan()) whose SHA-256 differs from the game's
+    depot file (games.py `depot`), as paths relative to linux_root; [] when
+    the game pins no release. Modules the file does not list are not checked
+    (the map compiler's)."""
+    game = games.profile(config)
+    if not game.get('depot'):
+        return [], None
+    pinned = json.loads((games.ROOT / game['depot']).read_text())
+    root = Path(config['linux_root'])
+    differ = []
+    for path, _, _ in modules:
+        try:
+            name = path.relative_to(root).as_posix()
+        except ValueError:
+            continue
+        if name in pinned['sha256'] and hashlib.sha256(path.read_bytes()).hexdigest() != pinned['sha256'][name]:
+            differ.append(name)
+    missing = [name for name in pinned['sha256'] if not (root / name).is_file()]
+    return differ + missing, pinned
+
+
+def depot_message(config, differ, pinned):
+    """One `error:` line: the installer shows the last one (installer/Installer.swift)."""
+    game = games.profile(config)
+    shown = ', '.join(Path(name).name for name in differ[:6]) + (', ...' if len(differ) > 6 else '')
+    command = f'download_depot {game["steam_appid"]} {pinned["depot_id"]} {pinned["manifest"]}'
+    return (f'error: the Linux binaries in {config["linux_root"]} are a release this checkout does not support '
+            f'yet ({shown} {"differs" if len(differ) == 1 else "differ"}; Valve updated Portal 2 on 7 December 2026, '
+            f'see https://github.com/kanapitsas/source-recomp/issues/75). Get the supported release: open '
+            f'steam://open/console, type "{command}", wait for "Depot download complete", then build again. '
+            f'P2_ANY_DEPOT=1 skips this check.\n')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     games.add_argument(parser)
@@ -80,6 +116,10 @@ def main():
     default_build = 'build/tools/vbsp' if args.tool else games.profile(config)['build_dir']
     args.out = args.out or games.ROOT / default_build / 'prep'
     modules = plan(config, args.tool)
+    if not os.environ.get('P2_ANY_DEPOT'):
+        differ, pinned = depot_mismatch(config, modules)
+        if differ:
+            parser.exit(1, depot_message(config, differ, pinned))
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / 'plan.json').write_text(json.dumps([{'path': str(p), 'base': hex(base), 'size': size}
                                                  for p, base, size in modules], indent=2) + '\n')

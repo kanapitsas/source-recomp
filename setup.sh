@@ -343,7 +343,7 @@ check_game() {  # game id -> dies unless FOUND_GAME and FOUND_LINUX are that gam
             [ -f "$FOUND_GAME/bin/linux32/$f" ] || warn "$FOUND_GAME/bin/linux32/$f is missing: some audio (music, voice) may be silent"
         done
         [ -n "$FOUND_LINUX" ] || die "Portal 2's Linux binaries not found. Fetch them with your Steam account:
-  open steam://open/console, type: download_depot 620 661   (about 90 MB), wait for
+  open steam://open/console, type: download_depot 620 661 8940703274703023246   (about 90 MB), wait for
   'Depot download complete', then re-run (or pass that folder as the second argument)."
         [ -f "$FOUND_LINUX/bin/linux32/engine.so" ] && [ -f "$FOUND_LINUX/portal2/bin/linux32/server.so" ] \
             || die "$FOUND_LINUX does not look like depot 661 (no bin/linux32/engine.so or portal2/bin/linux32/server.so)"

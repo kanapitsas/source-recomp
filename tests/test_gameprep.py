@@ -1,3 +1,5 @@
+import hashlib
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -65,3 +67,33 @@ class GamePrepTests(unittest.TestCase):
             self.assertEqual(by_name['libgcc_s.so.1'][0].parent, syslib)
             # No two relocatable modules overlap.
             self.assertEqual(len({base for p, base, _ in planned if p.name != 'portal2_linux'}), len(planned) - 1)
+
+    def test_depot_check_names_the_binaries_of_another_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'bin/linux32').mkdir(parents=True)
+            (root / 'bin/linux32/engine.so').write_bytes(b'old')
+            (root / 'bin/linux32/tier0.so').write_bytes(b'same')
+            pinned = root / 'depot.json'
+            sha = lambda data: hashlib.sha256(data).hexdigest()
+            pinned.write_text(json.dumps({'depot_id': 661, 'manifest': '123', 'sha256': {
+                'bin/linux32/engine.so': sha(b'old'), 'bin/linux32/tier0.so': sha(b'same')}}))
+            config = {'linux_root': str(root)}
+            modules = [(root / 'bin/linux32/engine.so', 0, 0), (root / 'bin/linux32/tier0.so', 0, 0),
+                       (root / 'bin/linux32/vbsp_tool.so', 0, 0)]   # not pinned: ignored
+            with mock.patch.dict(gameprep.games.GAMES['portal2'], depot=str(pinned)):
+                self.assertEqual(gameprep.depot_mismatch(config, modules)[0], [])
+                (root / 'bin/linux32/engine.so').write_bytes(b'updated by Valve')
+                differ, info = gameprep.depot_mismatch(config, modules)
+                self.assertEqual(differ, ['bin/linux32/engine.so'])
+                message = gameprep.depot_message(config, differ, info)
+                self.assertIn('engine.so differs', message)
+                self.assertTrue(message.startswith('error: ') and message.count('\n') == 1)
+                self.assertIn('download_depot 620 661 123', message)
+            # Games without a pinned release are not checked.
+            self.assertEqual(gameprep.depot_mismatch({'linux_root': str(root), 'game': 'hl2'}, modules)[0], [])
+
+    def test_portal2_depot_file_lists_the_pinned_manifest(self):
+        pinned = json.loads((gameprep.games.ROOT / 'config/game-depot.json').read_text())
+        self.assertEqual((pinned['depot_id'], pinned['manifest']), (661, '8940703274703023246'))
+        self.assertIn('bin/linux32/engine.so', pinned['sha256'])

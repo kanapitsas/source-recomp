@@ -35,10 +35,11 @@ struct Game: Identifiable, Equatable {
     let linuxFiles: [String]    // files of the Linux depot (setup.sh's checks)
     let minutes: Int
     var mapCompiler: String? = nil   // Linux depot file of the Puzzle Maker's map compilers (setup.sh --puzzle-maker)
+    var linuxManifest: String? = nil // supported release of the Linux depot (config/game-depot.json), nil: the current one
 
     var appName: String { "\(title) Natif" }
     var installedApp: URL { home.appendingPathComponent("Applications/\(appName).app") }
-    var depotCommand: String { "download_depot \(appID) \(linuxDepot)" }
+    var depotCommand: String { "download_depot \(appID) \(linuxDepot)" + (linuxManifest.map { " \($0)" } ?? "") }
 
     func isGameFolder(_ url: URL) -> Bool {
         FileManager.default.fileExists(atPath: url.appendingPathComponent(markerFile).path)
@@ -78,7 +79,7 @@ let allGames = [
     Game(id: "portal2", title: "Portal 2", appID: 620, dataDepot: 621, linuxDepot: 661, linuxSize: "about 90 MB",
          marker: "portal2", markerFile: "portal2/pak01_dir.vpk", installFolder: "Portal 2",
          linuxFiles: ["bin/linux32/engine.so", "portal2/bin/linux32/server.so"], minutes: 10,
-         mapCompiler: "bin/linux32/vbsp_linux"),
+         mapCompiler: "bin/linux32/vbsp_linux", linuxManifest: "8940703274703023246"),
     Game(id: "hl2", title: "Half-Life 2", appID: 220, dataDepot: 221, linuxDepot: 224, linuxSize: "about 320 MB",
          marker: "hl2_complete", markerFile: "hl2_complete/gameinfo.txt", installFolder: "Half-Life 2",
          linuxFiles: ["hl2_linux", "bin/engine.so", "hl2_complete/bin/server.so"], minutes: 20),
