@@ -83,21 +83,20 @@ def module_hashes(config, modules):
     return hashes
 
 
-def depot_mismatch(config, hashes, exact=True):
-    """Depot files of `hashes` (module_hashes()) that are not the release of
-    the game's depot file (games.py `depot`): different bytes, and with
-    `exact` (the game, not the map compiler) also unexpected or missing
-    modules, since any module changes the layout. ([], None) when the game
-    pins no release."""
+def depot_mismatch(config, hashes, tool=None):
+    """Depot files of `hashes` (module_hashes()) that are not the pinned
+    release of the game's depot file (games.py `depot`): different bytes,
+    unexpected modules (an extra module shifts the layout) and missing ones.
+    `tool` (vbsp): the map compiler's own set ("tools" in the file).
+    ([], None) when the game pins no release."""
     game = games.profile(config)
     if not game.get('depot'):
         return [], None
     pinned = json.loads((games.ROOT / game['depot']).read_text())
-    expected = pinned['sha256']
+    expected = pinned['tools'][tool] if tool else pinned['sha256']
     problems = [name for name, sha in hashes.items() if name in expected and sha != expected[name]]
-    if exact:
-        problems += [f'{name} (unexpected)' for name in hashes if name not in expected]
-        problems += [f'{name} (missing)' for name in expected if name not in hashes]
+    problems += [f'{name} (unexpected)' for name in hashes if name not in expected]
+    problems += [f'{name} (missing)' for name in expected if name not in hashes]
     return problems, pinned
 
 
@@ -123,13 +122,15 @@ def prep_problem(config, prep_dir):
         return None
     try:
         entries = json.loads((Path(prep_dir) / 'plan.json').read_text())
+        valid = isinstance(entries, list) and entries and all(
+            isinstance(e, dict) and isinstance(e.get('sha256'), str) for e in entries)
     except (OSError, ValueError):
-        entries = []
+        valid = False
+    if not valid:
+        return (f'error: {prep_dir} was prepared without the depot check (or its preparation did not finish): '
+                f'run python3 tools/gameprep.py --game {games.profile(config)["name"]} first\n')
     hashes = {e['depot_path']: e['sha256'] for e in entries if 'depot_path' in e}
-    if not entries or any('sha256' not in e for e in entries):
-        return (f'error: {prep_dir} was prepared without the depot check: run python3 tools/gameprep.py '
-                f'--game {games.profile(config)["name"]} first\n')
-    problems, pinned = depot_mismatch(config, hashes, exact=not any(e.get('tool') for e in entries))
+    problems, pinned = depot_mismatch(config, hashes, entries[0].get('tool'))
     return depot_message(config, problems, pinned) if problems else None
 
 
@@ -148,23 +149,27 @@ def main():
     modules = plan(config, args.tool)
     hashes = module_hashes(config, modules)
     if not os.environ.get('P2_ANY_DEPOT'):
-        problems, pinned = depot_mismatch(config, hashes, exact=not args.tool)
+        problems, pinned = depot_mismatch(config, hashes, args.tool)
         if problems:
             parser.exit(1, depot_message(config, problems, pinned))
     args.out.mkdir(parents=True, exist_ok=True)
+    # The record of what was prepared goes away first and comes back once elfprep
+    # succeeded: an interrupted preparation never passes prep_problem().
+    (args.out / 'plan.json').unlink(missing_ok=True)
     root = Path(config['linux_root'])
     def entry(p, base, size):
         result = {'path': str(p), 'base': hex(base), 'size': size}
-        if args.tool: result['tool'] = args.tool   # map compiler: only its pinned modules are checked
+        if args.tool: result['tool'] = args.tool   # map compiler: its own pinned set
         name = next((n for n in hashes if root / n == p), None)
         if name: result.update(depot_path=name, sha256=hashes[name])
         else: result['sha256'] = hashlib.sha256(p.read_bytes()).hexdigest()
         return result
-    (args.out / 'plan.json').write_text(json.dumps([entry(*m) for m in modules], indent=2) + '\n')
+    record = json.dumps([entry(*m) for m in modules], indent=2) + '\n'
     command = [sys.executable, str(Path(__file__).with_name('elfprep.py')), '--out', str(args.out),
                '--program', f'{args.tool}_linux' if args.tool else games.profile(config)['program']]
     command.extend(f'{p}@{base:#x}' for p, base, _ in modules)
     subprocess.run(command, check=True)
+    (args.out / 'plan.json').write_text(record)
 
 
 if __name__ == '__main__':

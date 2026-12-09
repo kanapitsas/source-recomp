@@ -1,5 +1,5 @@
 {
-  "_comment": "SHA-256 of the Linux binaries this checkout's roots (config/game-roots.json) were found on; tools/gameprep.py stops on any other release.",
+  "_comment": "SHA-256 of the Linux binaries this checkout's roots (config/game-roots.json) were found on: sha256 for the game, tools.vbsp for the Puzzle Maker's map compilers; tools/gameprep.py stops on any other release.",
   "depot_id": 661,
   "manifest": "8940703274703023246",
   "sha256": {
@@ -35,5 +35,40 @@
     "portal2/bin/linux32/matchmaking.so": "7d3ada29db7fc7e4493d42fae7281ba94ca3a7c27b4378fd06ce329a19b0b3a9",
     "portal2/bin/linux32/server.so": "cf5326a75931256500afc870af767c5a4bf2fc9e41ced337171e1e13cd96b6f0",
     "portal2_linux": "c07135ba6066deaa5a01de7d5398ae402faf71957d78faf7cb466a5b73643606"
+  },
+  "tools": {
+    "vbsp": {
+      "bin/linux32/libtier0.so": "071273d86d2e4c82efb25a3aff20f6cfd84022ee2b58c8ee82b75adb343205c3",
+      "bin/linux32/libvstdlib.so": "e75a31ddabdd225d21ef2f69ad1a79ac7bf470263a85c5162162462e1a247ccb",
+      "bin/linux32/libsteam_api.so": "43fc556d8255dd17f15d7ce266c7c7bee3075499fdec350af5ed32b9b7cda0ed",
+      "bin/linux32/libtogl.so": "5e38b76d098763a63b3f40d0f4d4f92818ea9a24918907166339feaa03282c8b",
+      "bin/linux32/bsppack.so": "e2867ecb221a05bb42df3c7485481205d581431b5c7b3c0945b23701ea1ed688",
+      "bin/linux32/datacache.so": "fd488c8e44c913255369c910bc91156215e6a7f7917107ed036a38870ff37b52",
+      "bin/linux32/engine.so": "3bdd4bf75ed7e03e7795dc0ad12128ad7549852b5f15053e9d54a164df74a199",
+      "bin/linux32/filesystem_stdio.so": "44a6ccc76805199cc2b17db3050df42e2b98888b38fa8f05e70364f861144dcd",
+      "bin/linux32/inputsystem.so": "68637105028c5444261d8b6c0a81c7416239a655bf49185d97d7d6e37fe28830",
+      "bin/linux32/libMiles.so": "f68d1ce0cbeee29705a1b815bbc09e3197966a67ffafcdc71ecf033fc9a507e8",
+      "bin/linux32/libmimalloc.so": "d21d43e209084fcda312a04ad4bc0c65572e66ba41d12b0f2ff44ac1970f7500",
+      "bin/linux32/libsteam_api_linux.so": "ed620acee903009148dccd6d2488de192ffd785ee679e4afcc264ba6ed17fb02",
+      "bin/linux32/localize.so": "5cf81780f8f890325c3e77568be9330ab198e1451ba78576d27a1d2175bca2a9",
+      "bin/linux32/materialsystem.so": "b3926e4624570baccb87e6cf8eae2971c030a666f965a32bf4e3fec086a18458",
+      "bin/linux32/scenefilecache.so": "97f569f10c32d7462f0e1cc933ba51345baf9b1d89cdb65f632062397f5bcde2",
+      "bin/linux32/shaderapidx9.so": "0916f006cf5687061bb2481621b2d6575919cfcd49b02b0ef92c5bdcd27a2996",
+      "bin/linux32/shaderapiempty.so": "aef486f41697367f700b8c77ce6b1d016d81e233cac9514620f1e412bf31b09b",
+      "bin/linux32/shaderapivk.so": "3c498c16a452e834f112bf8de8143443284c041b3bc282b6164a89be3e300a0d",
+      "bin/linux32/soundemittersystem.so": "b0ce9b3ed590b6fa1d15c9af4b122615a39ec2c82d085120cb3f6e438b26734a",
+      "bin/linux32/stdshader_dx9.so": "08736bb08e71d2ad059e3cf04242998c4f2e119ee6427540c82b40652d4fa9f1",
+      "bin/linux32/studiorender.so": "180d0afdaf18ee4e9f7f4512768e3fde45c0f3830f3917aa4b9335a9b565b50c",
+      "bin/linux32/valve_avi.so": "097fd16ed9726368a163d94e99e44afd052d2827c531bfaff9d7ac8da0e23632",
+      "bin/linux32/vaudio_miles.so": "0d3a96c0f9c0e5edc0fb8dd434e136d6aeb522a64394279aa2d51d42d0761f54",
+      "bin/linux32/vaudio_speex.so": "0bf4fea428854af427be1e040a74c94e38e0c414ab2deb81786a888798f28f95",
+      "bin/linux32/vgui2.so": "24eeefe0a1c954d219cd619716a28a928bd97bc4889fd07df307aa599295e71b",
+      "bin/linux32/vguimatsurface.so": "b1eee93d49c743188d7a8bc9a30345fb0ff6d8a1eec77e5528216999ea64c1cd",
+      "bin/linux32/vphysics.so": "b3eb34787e1ac1d48ee6aad04186bf6d07981adedfeb88fd788cb0259339ebf2",
+      "bin/linux32/vrad_dll.so": "aa7e4b8c4de46f1d25f5792751cd853dc5f9c85f32a397e35081deb24ffb6852",
+      "bin/linux32/vscript.so": "a444a966bdf58ca44de3866ee7800dbcf97c0be306f9fe92752a246a04c64792",
+      "bin/linux32/vvis_dll.so": "26e5a13d80a3d358a3cd48041e14647b0aa05126cd68b601a1414223b8e9b862",
+      "bin/linux32/vbsp_linux": "ff6cba1beb105347267fe1d4166c7d84c9aa36872cde3e8a995f30c2f0871ac4"
+    }
   }
 }

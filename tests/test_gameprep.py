@@ -77,24 +77,25 @@ class GamePrepTests(unittest.TestCase):
             pinned = root / 'depot.json'
             sha = lambda data: hashlib.sha256(data).hexdigest()
             pinned.write_text(json.dumps({'depot_id': 661, 'manifest': '123', 'sha256': {
-                'bin/linux32/engine.so': sha(b'old'), 'bin/linux32/tier0.so': sha(b'same')}}))
+                'bin/linux32/engine.so': sha(b'old'), 'bin/linux32/tier0.so': sha(b'same')},
+                'tools': {'vbsp': {'bin/linux32/tier0.so': sha(b'same'), 'bin/linux32/extra.so': sha(b'')}}}))
             config = {'linux_root': str(root)}
             modules = [(root / 'bin/linux32/engine.so', 0, 0), (root / 'bin/linux32/tier0.so', 0, 0)]
             with mock.patch.dict(gameprep.games.GAMES['portal2'], depot=str(pinned)):
-                check = lambda mods, exact=True: gameprep.depot_mismatch(
-                    config, gameprep.module_hashes(config, mods), exact)[0]
+                check = lambda mods, tool=None: gameprep.depot_mismatch(
+                    config, gameprep.module_hashes(config, mods), tool)[0]
                 self.assertEqual(check(modules), [])
-                # An extra module moves every later base: the game refuses it, the map compiler
-                # (its own module set) does not, and neither needs the modules it leaves out.
+                # The game and the map compiler each have their exact module set.
                 (root / 'bin/linux32/extra.so').write_bytes(b'')
                 extra = modules + [(root / 'bin/linux32/extra.so', 0, 0)]
                 self.assertEqual(check(extra), ['bin/linux32/extra.so (unexpected)'])
-                self.assertEqual(check(extra[1:], exact=False), [])
+                self.assertEqual(check(extra[1:], 'vbsp'), [])
+                (root / 'bin/linux32/extra.so').write_bytes(b'changed compiler')
+                self.assertEqual(check(extra[1:], 'vbsp'), ['bin/linux32/extra.so'])
                 self.assertEqual(check(modules[1:]), ['bin/linux32/engine.so (missing)'])
                 (root / 'bin/linux32/engine.so').write_bytes(b'updated by Valve')
                 problems, info = gameprep.depot_mismatch(config, gameprep.module_hashes(config, modules))
                 self.assertEqual(problems, ['bin/linux32/engine.so'])
-                self.assertEqual(check(modules, exact=False), ['bin/linux32/engine.so'])
                 message = gameprep.depot_message(config, problems, info)
                 self.assertIn('changed: engine.so;', message)
                 self.assertIn('download_depot 620 661 123', message)
@@ -118,8 +119,9 @@ class GamePrepTests(unittest.TestCase):
                     mock.patch.dict(gameprep.os.environ, {}, clear=False) as environ:
                 environ.pop('P2_ANY_DEPOT', None)
                 self.assertIn('without the depot check', gameprep.prep_problem(config, prep))
-                (prep / 'plan.json').write_text(json.dumps([{'path': entry['path']}]))   # before the check
-                self.assertIn('without the depot check', gameprep.prep_problem(config, prep))
+                for legacy in ([{'path': entry['path']}], [entry], {'x': 1}, 'not json'):   # before the check, malformed
+                    (prep / 'plan.json').write_text(legacy if isinstance(legacy, str) else json.dumps(legacy))
+                    self.assertIn('without the depot check', gameprep.prep_problem(config, prep))
                 (prep / 'plan.json').write_text(json.dumps([dict(entry, sha256=sha)]))
                 self.assertIsNone(gameprep.prep_problem(config, prep))
                 (prep / 'plan.json').write_text(json.dumps([dict(entry, sha256='0' * 64)]))
@@ -132,3 +134,19 @@ class GamePrepTests(unittest.TestCase):
         pinned = json.loads((gameprep.games.ROOT / 'config/game-depot.json').read_text())
         self.assertEqual((pinned['depot_id'], pinned['manifest']), (661, '8940703274703023246'))
         self.assertIn('bin/linux32/engine.so', pinned['sha256'])
+
+    def test_interrupted_prep_leaves_no_record(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            out = root / 'prep'
+            out.mkdir()
+            (out / 'plan.json').write_text('[{"sha256": "old record"}]')
+            config = {'linux_root': str(root), 'game': 'hl2'}
+            argv = ['gameprep.py', '--game', 'hl2', '--out', str(out)]
+            with mock.patch.object(sys, 'argv', argv), \
+                    mock.patch.object(gameprep.localconfig, 'game_config', return_value=config), \
+                    mock.patch.object(gameprep, 'plan', return_value=[]), \
+                    mock.patch.object(gameprep.subprocess, 'run', side_effect=gameprep.subprocess.CalledProcessError(1, 'elfprep')):
+                with self.assertRaises(gameprep.subprocess.CalledProcessError):
+                    gameprep.main()
+            self.assertFalse((out / 'plan.json').exists())
