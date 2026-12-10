@@ -79,7 +79,7 @@ let allGames = [
     Game(id: "portal2", title: "Portal 2", appID: 620, dataDepot: 621, linuxDepot: 661, linuxSize: "about 90 MB",
          marker: "portal2", markerFile: "portal2/pak01_dir.vpk", installFolder: "Portal 2",
          linuxFiles: ["bin/linux32/engine.so", "portal2/bin/linux32/server.so"], minutes: 10,
-         mapCompiler: "bin/linux32/vbsp_linux", linuxManifest: "8940703274703023246"),
+         mapCompiler: "bin/linux32/vbsp_linux", linuxManifest: "6767451192724244061"),
     Game(id: "hl2", title: "Half-Life 2", appID: 220, dataDepot: 221, linuxDepot: 224, linuxSize: "about 320 MB",
          marker: "hl2_complete", markerFile: "hl2_complete/gameinfo.txt", installFolder: "Half-Life 2",
          linuxFiles: ["hl2_linux", "bin/engine.so", "hl2_complete/bin/server.so"], minutes: 20),

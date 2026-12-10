@@ -27,8 +27,8 @@ GAMES = {
         mod='portal2',
         excluded=_COMMON_EXCLUDED | {'puzzlemaker_dll.so'},
         roots='config/game-roots.json',
-        # SHA-256 of the Linux binaries the roots were found on: another
-        # release (Valve's update of 7 December 2026) stops tools/gameprep.py.
+        # SHA-256 of the Linux binaries the roots were found on (Valve's
+        # update of 7 December 2026): another release stops tools/gameprep.py.
         depot='config/game-depot.json',
         steam_appid=620,
         depot_id=661,

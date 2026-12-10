@@ -1621,7 +1621,7 @@ NATIVE_OVERRIDES = {
     # &sv.edictchangeinfo[NUM_FOR_EDICT(edict)]. Quand on quitte en pleine
     # partie, sv.edicts est déjà à zéro alors que des entités appellent encore
     # NetworkStateChanged : l'adresse calculée part dans le vide (voir native.c).
-    ('engine.so', 0x586930): ('rt_native_change_accessor', 'CHANGE_ACCESSOR', CHANGE_ACCESSOR),
+    ('engine.so', 0x586de0): ('rt_native_change_accessor', 'CHANGE_ACCESSOR', CHANGE_ACCESSOR),
 }
 
 

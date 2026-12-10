@@ -124,7 +124,7 @@ in Steam with the account that owns it.
    unzip it and open **Natif Installer**. It offers to install the Xcode
    command line tools if they are missing.
 2. Get the game's Linux binaries: click **Open Steam console** in the
-   installer and paste the command it shows, `download_depot 620 661 8940703274703023246`
+   installer and paste the command it shows, `download_depot 620 661 6767451192724244061`
    for Portal 2 (`220 224` for Half-Life 2, `400 404` for Portal). Wait for
    “Depot download complete”.
 3. When the installer has found them, tick the games and click **Build**
@@ -173,10 +173,9 @@ Terminal instead of the installer, iPhone, and the details:
   - the game folder (the one with `portal2/`, `platform/` and `bin/`); the
     Windows version works;
   - the Linux binaries: open the Steam console (`open steam://open/console`)
-    and type `download_depot 620 661 8940703274703023246` (about 90 MB). The
-    manifest number picks the release this project supports: Valve's update
-    of 7 December 2026 is not supported yet
-    ([#75](https://github.com/kanapitsas/source-recomp/issues/75)).
+    and type `download_depot 620 661 6767451192724244061` (about 90 MB). The
+    manifest number picks the release this project supports (Valve's update
+    of 7 December 2026, build 27196539).
 - And/or Half-Life 2 on Steam:
   - the game data (the current version, with `hl2_complete/`): install it
     with Steam, or use `download_depot 220 221` in the Steam console (main
@@ -465,11 +464,11 @@ Details, manual setup and what differs from Portal 2:
 ## Roadmap and limits
 
 Each game is built and tested against one release of its Linux binaries
-(Portal 2: depot 661, manifest 8940703274703023246; Half-Life 2: depot 224;
+(Portal 2: depot 661, manifest 6767451192724244061, build 27196539; Half-Life 2: depot 224;
 Portal: depot 404); another release may need new indirect call roots. For
 Portal 2, `tools/gameprep.py` checks the binaries against
-`config/game-depot.json` and stops on another release, such as Valve's update
-of 7 December 2026 (build 27196539, not supported yet). iOS has no Steam features (achievements, invites, cloud saves); co-op
+`config/game-depot.json` and stops on another release;
+`tools/port_roots.py OLD_DEPOT NEW_DEPOT` ports the roots to a new one. iOS has no Steam features (achievements, invites, cloud saves); co-op
 there is LAN only. A free Apple account allows 3 sideloaded apps and 7-day
 profiles.
 

@@ -132,7 +132,7 @@ class GamePrepTests(unittest.TestCase):
 
     def test_portal2_depot_file_lists_the_pinned_manifest(self):
         pinned = json.loads((gameprep.games.ROOT / 'config/game-depot.json').read_text())
-        self.assertEqual((pinned['depot_id'], pinned['manifest']), (661, '8940703274703023246'))
+        self.assertEqual((pinned['depot_id'], pinned['manifest']), (661, '6767451192724244061'))
         self.assertIn('bin/linux32/engine.so', pinned['sha256'])
 
     def test_interrupted_prep_leaves_no_record(self):

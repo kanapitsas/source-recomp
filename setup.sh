@@ -101,7 +101,7 @@ game_info() {  # game id -> TITLE APPID LINUX_DEPOT LINUX_MANIFEST STEAMWORKS_* 
     case "$1" in
     portal2)
         TITLE="Portal 2"; APPID=620; LINUX_DEPOT=661
-        LINUX_MANIFEST=8940703274703023246   # config/game-depot.json: the release the roots were found on
+        LINUX_MANIFEST=6767451192724244061   # config/game-depot.json: the release the roots were found on
         STEAMWORKS_VERSION=20.1.0
         STEAMWORKS_SHA256="3be79e6bdf53c86210267bf39f46362bb839130896006aec26364c5efc37e314" ;;
     hl2)
@@ -345,7 +345,7 @@ check_game() {  # game id -> dies unless FOUND_GAME and FOUND_LINUX are that gam
             [ -f "$FOUND_GAME/bin/linux32/$f" ] || warn "$FOUND_GAME/bin/linux32/$f is missing: some audio (music, voice) may be silent"
         done
         [ -n "$FOUND_LINUX" ] || die "Portal 2's Linux binaries not found. Fetch them with your Steam account:
-  open steam://open/console, type: download_depot 620 661 8940703274703023246   (about 90 MB), wait for
+  open steam://open/console, type: download_depot 620 661 6767451192724244061   (about 90 MB), wait for
   'Depot download complete', then re-run (or pass that folder as the second argument)."
         [ -f "$FOUND_LINUX/bin/linux32/engine.so" ] && [ -f "$FOUND_LINUX/portal2/bin/linux32/server.so" ] \
             || die "$FOUND_LINUX does not look like depot 661 (no bin/linux32/engine.so or portal2/bin/linux32/server.so)"

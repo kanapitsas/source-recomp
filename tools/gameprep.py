@@ -105,9 +105,9 @@ def depot_message(config, problems, pinned):
     game = games.profile(config)
     shown = ', '.join(Path(name).name for name in problems[:6]) + (', ...' if len(problems) > 6 else '')
     command = f'download_depot {game["steam_appid"]} {pinned["depot_id"]} {pinned["manifest"]}'
-    return (f'error: the Linux binaries in {config["linux_root"]} are a release this checkout does not support '
-            f'yet (changed: {shown}; Valve updated Portal 2 on 7 December 2026, '
-            f'see https://github.com/kanapitsas/source-recomp/issues/75). Get the supported release: open '
+    return (f'error: the Linux binaries in {config["linux_root"]} are not the release this checkout supports '
+            f'(changed: {shown}; a newer release needs its roots ported with tools/port_roots.py). '
+            f'Get the supported release: open '
             f'steam://open/console, type "{command}", wait for "Depot download complete", then build again '
             f'(./setup.sh takes linux_root from config/local.json first: pass it the downloaded depot_{pinned["depot_id"]} '
             f'folder as its second argument). P2_ANY_DEPOT=1 skips this check.\n')
