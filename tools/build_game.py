@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import time
+import gameprep
 import games
 import lift
 import localconfig
@@ -316,6 +317,9 @@ def main():
     args.stats = args.stats or build_dir / 'build-stats.json'
     if not args.layout.exists():
         parser.exit(1, f'{args.layout} missing: run python3 tools/gameprep.py --game {game["name"]}\n')
+    problem = gameprep.prep_problem(config, args.layout.parent)
+    if problem:
+        parser.exit(1, problem)
     if args.release:
         args.opt, args.fast_memory = '2', True
     sys.stdout.reconfigure(line_buffering=True)

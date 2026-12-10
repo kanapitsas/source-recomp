@@ -90,6 +90,9 @@ def main():
         print(f"attention : SDK {target['sdk']} {sdk_version} (< 27.1) : l'iPhone Duo affichera l'app dans un "
               "cadre de compatibilité ; Xcode 27.1 ou plus pour la prendre en charge.", file=sys.stderr)
     started = time.time()
+    problem = build_game.gameprep.prep_problem(config, args.layout.parent)
+    if problem:
+        sys.exit(problem.rstrip())
     layout = json.loads(args.layout.read_text())
     manifest, _ = build_game.generate(args.layout, layout, build_game.roots(layout, game['roots']), build_dir / 'gen',
                                       jobs=args.jobs)

@@ -96,10 +96,12 @@ fi
 
 # Per game: title, Steam app and depots (tools/games.py), and the
 # Steamworks.NET release whose libsteam_api.dylib has the SDK the game asks for.
-game_info() {  # game id -> TITLE APPID LINUX_DEPOT STEAMWORKS_* APP_NAME LOG_NAME
+game_info() {  # game id -> TITLE APPID LINUX_DEPOT LINUX_MANIFEST STEAMWORKS_* APP_NAME LOG_NAME
+    LINUX_MANIFEST=   # empty: the current release
     case "$1" in
     portal2)
         TITLE="Portal 2"; APPID=620; LINUX_DEPOT=661
+        LINUX_MANIFEST=6767451192724244061   # config/game-depot.json: the release the roots were found on
         STEAMWORKS_VERSION=20.1.0
         STEAMWORKS_SHA256="3be79e6bdf53c86210267bf39f46362bb839130896006aec26364c5efc37e314" ;;
     hl2)
@@ -343,7 +345,7 @@ check_game() {  # game id -> dies unless FOUND_GAME and FOUND_LINUX are that gam
             [ -f "$FOUND_GAME/bin/linux32/$f" ] || warn "$FOUND_GAME/bin/linux32/$f is missing: some audio (music, voice) may be silent"
         done
         [ -n "$FOUND_LINUX" ] || die "Portal 2's Linux binaries not found. Fetch them with your Steam account:
-  open steam://open/console, type: download_depot 620 661   (about 90 MB), wait for
+  open steam://open/console, type: download_depot 620 661 6767451192724244061   (about 90 MB), wait for
   'Depot download complete', then re-run (or pass that folder as the second argument)."
         [ -f "$FOUND_LINUX/bin/linux32/engine.so" ] && [ -f "$FOUND_LINUX/portal2/bin/linux32/server.so" ] \
             || die "$FOUND_LINUX does not look like depot 661 (no bin/linux32/engine.so or portal2/bin/linux32/server.so)"
@@ -472,7 +474,7 @@ for id in ${SKIPPED[@]+"${SKIPPED[@]}"}; do
   game data was not found. Install Portal 2 with Steam (or download_depot 620 621), then re-run."
     else
         SKIPPED_NOTE="$TITLE is installed but its Linux binaries were not found: to add it, type
-  download_depot $APPID $LINUX_DEPOT in the Steam console (open steam://open/console), then re-run."
+  download_depot $APPID $LINUX_DEPOT${LINUX_MANIFEST:+ $LINUX_MANIFEST} in the Steam console (open steam://open/console), then re-run."
     fi
     warn "$SKIPPED_NOTE"
 done
