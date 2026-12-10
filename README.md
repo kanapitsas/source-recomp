@@ -37,9 +37,9 @@ share them.
 
 ## Status
 
-Updated 24 November 2026. Latest release:
-[v0.4.0](https://github.com/kanapitsas/source-recomp/releases/tag/v0.4.0)
-(18 November). Items marked *`main` only* are merged but not in a release yet.
+Updated 10 December 2026. Latest release:
+[v0.5.0](https://github.com/kanapitsas/source-recomp/releases/tag/v0.5.0)
+(10 December). Items marked *`main` only* are merged but not in a release yet.
 
 | Game | Mac | iPhone |
 |---|---|---|
@@ -47,14 +47,16 @@ Updated 24 November 2026. Latest release:
 | [**Half-Life 2**](#half-life-2) | **Playable**: main game played for hours by us and by several players | Experimental: 60 fps in a short test |
 | **Episode One, Episode Two, Lost Coast** | Experimental: first maps load, not played through | Experimental: data is copied, not played |
 | [**Portal**](#portal) | Experimental: first chamber played, six more load and run | Experimental: a user played up to chamber 16 at 60 fps on an iPhone 18 Pro (#53) |
+| [**Portal Stories: Mel**](#portal-stories-mel) | Experimental: chambers of chapters 1–4 played, no full playthrough yet | Not supported yet |
 
 In an experimental game, a crash ending with `target not recompiled` is a
 missing root. Please report it with the log.
 
 ### Portal 2
 
-- **Mac**: on an M3 Pro, Metal (the default) runs a scene at 122 fps where
-  OpenGL gets 81 (2560×1440, MSAA 4×;
+- **Mac**: on an M3 Pro with macOS 26, Metal (the default, upstream
+  mtld3d's library) runs sp_a2_laser_over_goo at 251 fps; the previous library
+  stopped at the display's 120 Hz and OpenGL gets 80 (2560×1440, MSAA 4×;
   [measurements](STATUS.md#measurements)).
 - **iPhone**: touch controls and portals fired by **tapping the back of the
   phone** near its left or right edge.
@@ -65,9 +67,9 @@ missing root. Please report it with the log.
   course has not been played yet.
 - **Puzzle Maker** (#42): Build and Play works on Mac, with the map compilers
   recompiled too. Opt-in with `./setup.sh --puzzle-maker`, about ten more
-  minutes and 220 MB ([details](docs/puzzlemaker.md)). *`main` only*: the
-  installer's checkbox for it (#49), and publishing chambers to the Workshop
-  (#50), reported working by a contributor but not tested by us yet.
+  minutes and 220 MB ([details](docs/puzzlemaker.md)), or the installer's
+  checkbox (#49). Publishing chambers to the Workshop (#50) is reported
+  working by a contributor but not tested by us yet.
 - **Native plugins** (#32): a server plugin built as a macOS arm64 dylib loads
   where the game expects a Linux `.so`
   ([details](docs/native-plugins.md)).

@@ -1,6 +1,6 @@
 # Development log
 
-## Current state (18 November 2026, v0.4.0)
+## Current state (10 December 2026, v0.5.0)
 
 - **Mac**: playable from `~/Applications/Portal 2 Natif.app`. Metal
   (Direct3D 9 bridge to mtld3d) is the default renderer when the Metal
@@ -31,6 +31,12 @@
 - **Native plugins**: a server plugin built as a macOS arm64 dylib loads
   where the game expects a Linux `.so`
   ([docs/native-plugins.md](docs/native-plugins.md)).
+- **Portal Stories: Mel** (experimental, Mac only, contributed in #52):
+  built into `build/mel`; chambers of chapters 1–4 load, play and save
+  ([docs/mel.md](docs/mel.md)).
+- **Portal 2 release**: the roots match Valve's Linux release of 7 December
+  2026 (depot 661 manifest 6767451192724244061); `gameprep.py` stops with a
+  clear error on any other release (#75).
 - **Install**: the Natif Installer app or `./setup.sh` (and `--ios`), for
   one game or all ([README](README.md#install-on-mac)).
 
@@ -247,6 +253,12 @@ forcing buffer usage, `gl_bufmode`, an order file of hot functions
 
 ## History
 
+- **10 Dec. 2026** (v0.5.0): Portal Stories: Mel (#52, #68); upstream
+  mtld3d's `libd3d9` on macOS 26 (#66, host-deps-2 in #67), 251 fps instead
+  of 120 in sp_a2_laser_over_goo at 2560×1440, MSAA 4×; Portal 2's Linux
+  release of 7 December (#75); installer checkbox for the Puzzle Maker (#49)
+  and Workshop publishing (#50); iPhone Duo (#54, #56); Mac mouse and window
+  fixes (#60–#62); CJK fallback fonts (#74).
 - **18 Nov. 2026** (v0.4.0): Puzzle Maker export and native map compilers
   (#42, opt-in since #48), SIGCHLD delivery hardened (#47), PIC switches
   that jump through a copy of the GOT register recognised by the lifter
