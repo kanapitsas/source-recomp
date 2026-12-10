@@ -26,6 +26,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import games  # noqa: E402
 from elfprep import Elf  # noqa: E402
+import lift  # noqa: E402
 
 BYTES = 32          # exact-byte key: the first BYTES bytes of the function
 INSNS = 16          # masked key: the first INSNS instructions
@@ -100,6 +101,18 @@ class Module:
         return table
 
 
+def same_neighbourhood(old, address, new, candidate, width):
+    """Same masked instructions within `width` instructions around both. The
+    window is cut only where the old code starts or ends, the same for every
+    candidate: one with less context than that does not match."""
+    i = old.index[address]
+    before, after = min(width, i), min(width, len(old.insns) - i)
+    j = new.index[candidate]
+    if j < before or len(new.insns) - j < after:
+        return False
+    return new.window(candidate, before, after) == old.window(address, before, after)
+
+
 def code_offsets(module):
     """(file offset, address, size) of the module's executable loads (p_flags PF_X)."""
     return [(load[1], load[2], load[4]) for load in module.elf.loads if load[6] & 1]
@@ -116,6 +129,34 @@ def find_bytes(module, needle):
             if len(hits) > 1:
                 return hits
     return hits
+
+
+def override_hits(depot, game, overrides=None):
+    """{(module, offset): [addresses whose bytes match the native replacement]}
+    for each native replacement of lift.py whose module is in `depot`."""
+    paths = module_paths(depot, game)
+    found = {}
+    for (name, offset), (_, _, prefix) in (overrides or lift.NATIVE_OVERRIDES).items():
+        if name not in paths:
+            continue
+        data, elf = paths[name].read_bytes(), Elf(paths[name], 0, 0)
+        hits = []
+        for load in elf.loads:
+            if load[6] & 1:   # PF_X
+                text = data[load[1]:load[1] + load[4]].hex()
+                hits += [load[2] + m.start() // 2 for m in re.finditer(f'(?={prefix})', text) if m.start() % 2 == 0]
+        found[(name, offset)] = hits
+    return found
+
+
+def native_overrides(old_depot, new_depot, game, overrides=None):
+    """[(module, offset, new matches)] for each native replacement that applied
+    to the old release and no longer does: lift.py applies one when its bytes
+    are at its offset, wherever else they also are."""
+    old, new = override_hits(old_depot, game, overrides), override_hits(new_depot, game, overrides)
+    return [(name, offset, new.get((name, offset), []))
+            for (name, offset), hits in old.items()
+            if offset in hits and offset not in new.get((name, offset), [])]
 
 
 def port(old_depot, new_depot, roots, game, objdump='objdump'):
@@ -163,7 +204,7 @@ def port(old_depot, new_depot, roots, game, objdump='objdump'):
             for width in (16, 64, 256, 1024):
                 if len(hits) <= 1:
                     break
-                hits = [a for a in hits if new.window(a, width, width) == old.window(address, width, width)]
+                hits = [a for a in hits if same_neighbourhood(old, address, new, a, width)]
         if len(hits) != 1:
             failed.append((root, f'{len(hits)} matches'))
             continue
@@ -191,6 +232,10 @@ def main():
         print(f'  {name}: {kept} roots at the same address, {moved} moved')
     for root, reason in failed:
         print(f'not ported: {root}: {reason}')
+    for name, offset, hits in native_overrides(args.old, args.new, game):
+        where = ', '.join(f'{hit:#x}' for hit in hits) or 'nowhere'
+        print(f'native replacement ({name!r}, {offset:#x}) in tools/lift.py NATIVE_OVERRIDES: '
+              f'its code is now at {where}; update it by hand')
     if failed:
         sys.exit(f'{len(failed)} of {len(roots)} roots not ported: nothing written')
     if args.write:
