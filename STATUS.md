@@ -1,6 +1,6 @@
 # Development log
 
-## Current state (10 December 2026, v0.5.0)
+## Current state (11 December 2026, v0.5.1)
 
 - **Mac**: playable from `~/Applications/Portal 2 Natif.app`. Metal
   (Direct3D 9 bridge to mtld3d) is the default renderer when the Metal
@@ -253,6 +253,8 @@ forcing buffer usage, `gl_bufmode`, an order file of hot functions
 
 ## History
 
+- **11 Dec. 2026** (v0.5.1): the installer's steps scroll, so the Build
+  button stays on screen when several games show long messages (#78).
 - **10 Dec. 2026** (v0.5.0): Portal Stories: Mel (#52, #68); upstream
   mtld3d's `libd3d9` on macOS 26 (#66, host-deps-2 in #67), 251 fps instead
   of 120 in sp_a2_laser_over_goo at 2560×1440, MSAA 4×; Portal 2's Linux
