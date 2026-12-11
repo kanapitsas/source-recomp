@@ -37,9 +37,9 @@ share them.
 
 ## Status
 
-Updated 10 December 2026. Latest release:
-[v0.5.0](https://github.com/kanapitsas/source-recomp/releases/tag/v0.5.0)
-(10 December). Items marked *`main` only* are merged but not in a release yet.
+Updated 11 December 2026. Latest release:
+[v0.5.1](https://github.com/kanapitsas/source-recomp/releases/tag/v0.5.1)
+(11 December). Items marked *`main` only* are merged but not in a release yet.
 
 | Game | Mac | iPhone |
 |---|---|---|

@@ -567,6 +567,16 @@ struct GameRow: View {
     }
 }
 
+/// Vrai pendant `--snapshot` : ImageRenderer ne dessine pas le contenu d'une ScrollView.
+var renderingSnapshot = false
+
+struct ScrollIfLive<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        if renderingSnapshot { content } else { ScrollView { content } }
+    }
+}
+
 struct ContentView: View {
     @ObservedObject var model: Installer
 
@@ -579,6 +589,9 @@ struct ContentView: View {
             }
             .padding(.bottom, 20)
 
+            // Les étapes défilent : avec plusieurs jeux et leurs messages
+            // (données manquantes, commande Steam), elles dépassent l'écran (#78).
+            ScrollIfLive {
             VStack(alignment: .leading, spacing: 18) {
                 StepRow(number: 1, title: "Xcode command line tools", ok: model.tools) {
                     if model.tools { Text("Installed.") } else {
@@ -597,13 +610,17 @@ struct ContentView: View {
                     buildStatus
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, 12)
+            }
 
             Spacer(minLength: 16)
             footer
         }
         .padding(24)
         .frame(width: 600)
-        .frame(minHeight: 600)
+        .frame(minHeight: renderingSnapshot ? 600 : 420, idealHeight: renderingSnapshot ? nil : 720,
+               maxHeight: renderingSnapshot ? nil : .infinity)
     }
 
     @ViewBuilder var buildStatus: some View {
@@ -672,12 +689,14 @@ struct InstallerApp: App {
         WindowGroup(windowTitle) {
             ContentView(model: model).onAppear { model.startWatching() }
         }
+        .defaultSize(width: 600, height: 720)
         .windowResizability(.contentSize)
     }
 }
 
 @MainActor
 func snapshot(to path: String, state: String) {
+    renderingSnapshot = true
     let model = Installer()
     model.tools = state != "empty"
     if state != "empty" {
