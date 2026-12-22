@@ -102,7 +102,8 @@ A library that fails to load prints `d3d9: dlopen <path>: <dlerror reason>`.
   shadow depth textures of dynamic lights, issue #20). Whether
   `dxsupport.cfg` picks other NVIDIA-specific defaults that hurt on Apple GPUs
   is not checked; on Half-Life 2 the NVIDIA id costs nothing measurable.
-- **`P2_D3D9_CACHE`**: shader/PSO cache directory (default `<user_dir>/d3d9metal-cache`).
+- **`P2_D3D9_CACHE`**: shader/PSO cache directory (default `<user_dir>/d3d9metal-cache`);
+  for upstream, only a library that knows `shaderCache.dir` (see [Settings](#upstream-library-behaviour-to-know)).
 - **Memory caps**: before `d3d9metal_init` the runtime puts
   `memory.pageboxPoolCapMB=64;memory.vbibRetentionCapMB=192;memory.vramBudgetMB=1024`
   in front of `MTLD3D_CONFIG` (keys you set there come later and win).
@@ -149,14 +150,24 @@ the first `Direct3DCreate9` (a key you set there comes later and wins):
 the same memory caps as the fork; `adapter.spoof=nvidia`, the counterpart
 of the fork's vendor id (issue #20); `log.dir=<user_dir>/d3d9metal-logs`,
 since mtld3d logs next to the executable by default, which may be inside
-a signed app; and `shaderCache.enable=false` when the executable is inside
-a `.app` bundle, with a line on stderr, since upstream writes
-`mtld3d_shaders.bin` next to the executable and has no key to move it.
-Outside an app (`build/`) the cache stays on (`tools/bench_renderer.py`
-deletes that file next to its binary for a cold round). `P2_D3D9_VENDOR_ID` maps
+a signed app; and, for the same reason, `shaderCache.dir=<user_dir>/d3d9metal-cache`
+(`P2_D3D9_CACHE` moves it), where upstream keeps `mtld3d_shaders.bin`.
+
+`shaderCache.dir` is not in upstream's main yet, nor in the pinned
+`MTLD3D_REV`. A library without it would ignore the key, with only a warning
+in its log, and write the cache next to the executable anyway. The library
+exports no version, so the bridge looks for the key's name in the loaded
+library's `__TEXT` segment, where the names of all the keys it decodes are.
+When the name is missing, or no cache directory is usable, the bridge sets
+`shaderCache.enable=false` instead if the executable is inside a `.app`
+bundle, with a line on stderr: every launch then compiles its shaders again.
+Outside an app (`build/`) the cache stays on, next to the executable.
+`tools/bench_renderer.py` deletes both locations for a cold round.
+
+`P2_D3D9_VENDOR_ID` maps
 to the spoofs upstream knows: `10de` to `nvidia`, `1002` to `amd`,
 anything else to `none` (the real Apple identity); `P2_D3D9_DEVICE_ID`
-and `P2_D3D9_CACHE` have no upstream counterpart.
+has no upstream counterpart.
 
 </details>
 

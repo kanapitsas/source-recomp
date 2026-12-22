@@ -12,7 +12,7 @@ measures `--duration` seconds, then kills the game.
 
 Per run: average fps, frame-time p50/p95/p99, 1 % low, frames > 50/100 ms
 after the load (first round = cold application caches: the fork's
-d3d9metal-cache or upstream mtld3d's mtld3d_shaders.bin next to the binary,
+d3d9metal-cache, or upstream mtld3d's mtld3d_shaders.bin there or next to the binary,
 togl's update/glshaders.cfg), time inside present,
 CPU time per frame of the presenting thread and of the whole process
 (proc_pid_rusage: CPU time, cycles, instructions), memory footprint, load
@@ -229,7 +229,8 @@ def read_video(text):
 
 
 # ------------------------------------------------------------------ plan
-# Upstream mtld3d's shader cache, next to the host executable (no key moves it).
+# Upstream mtld3d's shader cache: next to the host executable for a library
+# without the shaderCache.dir key, else in P2_D3D9_CACHE (runtime/d3d9.c).
 UPSTREAM_CACHE = 'mtld3d_shaders.bin'
 
 
@@ -280,8 +281,8 @@ def build_plan(args, config):
             cold = args.cold and round_index == 1
             if renderer == 'd3d9':
                 caches = [copy / 'd3d9metal-cache']
-                # Upstream ignores P2_D3D9_CACHE: its cache sits next to the
-                # executable, the resolved one the command runs.
+                # Without the shaderCache.dir key, upstream's cache sits next to
+                # the executable, the resolved one the command runs.
                 if upstream_library(args.d3d9_dylib): caches.append(Path(command[0]).parent / UPSTREAM_CACHE)
             else:
                 caches = [copy / 'update/glshaders.cfg']
