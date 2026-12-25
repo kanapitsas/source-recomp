@@ -183,18 +183,19 @@ def d3d9metal_library(given, target, config):
 def settings_for_game(root_plist, game):
     """Half-Life 2 has no portals: the Portals group of the settings page (back
     taps, portal buttons, vibration when firing) is left out, back taps stay
-    off (runtime/ios/game_ios.c), and gyro aiming is shown on, its default there."""
-    if game in ('portal2', 'portal1'):
+    off (runtime/ios/game_ios.c), and gyro aiming is shown on, its default there.
+    The zoom button only exists in Portal 2 (touch_controls.m)."""
+    if game == 'portal2':
         return
     with open(root_plist, 'rb') as f:
         root = plistlib.load(f)
     kept, skipping = [], False
     for item in root['PreferenceSpecifiers']:
         if item.get('Type') == 'PSGroupSpecifier':
-            skipping = item.get('Title') == 'Portals'
-        if item.get('Key') == 'P2Gyro':
+            skipping = game == 'hl2' and item.get('Title') == 'Portals'
+        if item.get('Key') == 'P2Gyro' and game == 'hl2':
             item['DefaultValue'] = True   # gyro aiming on by default (touch_controls.m)
-        if not skipping:
+        if not skipping and item.get('Key') != 'P2ZoomButton':
             kept.append(item)
     root['PreferenceSpecifiers'] = kept
     with open(root_plist, 'wb') as f:

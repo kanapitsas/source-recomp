@@ -156,6 +156,9 @@ class IosProfiles(unittest.TestCase):
                 self.assertEqual(gyro['DefaultValue'], game == 'hl2')
                 self.assertIn('P2GyroSpeed', keys)
                 self.assertIn('P2LanCoop', keys)
+                self.assertEqual('P2ZoomButton' in keys, game == 'portal2')
+                console = next(i for i in items if i.get('Key') == 'P2ConsoleButton')
+                self.assertFalse(console['DefaultValue'])
                 lan = next(i for i in items if i.get('Key') == 'P2LanCoop')
                 self.assertFalse(lan['DefaultValue'])
                 if game in ('portal2', 'portal1'):

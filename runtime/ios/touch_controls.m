@@ -59,6 +59,7 @@
 #include "lifecycle_ios.h"
 #include "scene_ios.h"
 #include "lan_ui.h"
+#include "console_ui.h"
 
 int rt_ios_game_ui_visible(void);   // game_state.c
 int rt_ios_keyboard_attached(void);   // sdl_ios.m: notification-tracked devices
@@ -396,6 +397,7 @@ static BOOL pointing_input_attached(void) {
         haptic_prepare();
     }
     if (host.subviews.lastObject != self) [host bringSubviewToFront:self];
+    rt_ios_console_ui_bring_to_front();
     rt_ios_lan_ui_bring_to_front();
     if (!CGRectEqualToRect(self.frame, host.bounds)) { self.frame = host.bounds; [self invalidateLayout]; }
     [self renderIfNeeded];
@@ -569,6 +571,7 @@ static const CFTimeInterval kQuickLoadHold = 0.5;
     case RT_TOUCH_PAUSE: [self key:SDL_SCANCODE_ESCAPE down:down]; break;
     case RT_TOUCH_FIRE: [self mouseButton:SDL_BUTTON_LEFT down:down at:centre]; if (down) haptic_fire(); break;
     case RT_TOUCH_ALT_FIRE: [self mouseButton:SDL_BUTTON_RIGHT down:down at:centre]; if (down) haptic_fire(); break;
+    case RT_TOUCH_ZOOM: [self mouseButton:SDL_BUTTON_MIDDLE down:down at:centre]; break;
     case RT_TOUCH_LOOK_MODE: if (down) [self toggleLookMode]; break;
     case RT_TOUCH_FLAG_ERROR: if (down) { rt_ios_backtap_flag(); flagAt = CACurrentMediaTime(); flagLit = YES; [self setNeedsRender]; } break;
     case RT_TOUCH_RELOAD: [self key:SDL_SCANCODE_R down:down]; break;
@@ -621,6 +624,11 @@ static const CGFloat kSplitSideInset = 20;
 // elles, sauf choix contraire (P2_PORTAL_BUTTONS=1 toujours, =0 jamais).
 // Décidé une fois, après le démarrage des capteurs (initWithWindow:).
 static BOOL portal_buttons(void) { return RT_IOS_ENV_FLAG("P2_PORTAL_BUTTONS", !rt_ios_backtap_available()); }
+// Zoom : Portal 2 seulement (MOUSE3 = +zoom dans ses touches par défaut ;
+// Portal 1 partage la disposition, mais ses touches n'ont pas été vérifiées).
+static BOOL zoom_button(void) {
+    return !strcmp(rt_ios_current_game()->profile->name, "portal2") && RT_IOS_ENV_FLAG("P2_ZOOM_BUTTON", 1);
+}
 // Couleurs et icônes de la surcouche, créées une fois : renderIfNeeded est
 // appelé à chaque mouvement de doigt (jusqu'à 120 fois par seconde).
 static UIColor *blue, *orange, *ink, *icon_tint, *stick_ink, *line_ink, *red, *flag_red;
@@ -671,6 +679,7 @@ static UIImage *icon_image(NSString *symbol, CGFloat point_size) {
     for (int i = 0; i < count && n < MAX_BUTTONS; ++i) {
         const rt_touch_button *t = &layout[i];
         if ((t->flags & RT_TOUCH_PORTAL) && !portal_buttons()) continue;
+        if ((t->flags & RT_TOUCH_OPTIONAL_ZOOM) && !zoom_button()) continue;
         if ((t->flags & RT_TOUCH_DATASET) && !rt_ios_backtap_dataset_on()) continue;
         double cx, cy;
         rt_touch_place(t, CGRectGetMinX(a), CGRectGetMinY(a), a.size.width, a.size.height, &cx, &cy);
