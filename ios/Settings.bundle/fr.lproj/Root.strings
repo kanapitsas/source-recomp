@@ -18,7 +18,9 @@
 "Renderer" = "Moteur de rendu";
 "Metal (recommended)" = "Metal (recommandé)";
 "Touch controls" = "Commandes tactiles";
-"Trackpad mode turns the camera as you slide a finger on the right half of the screen; the camera mode button also toggles this in game. Gyro aiming turns the camera as you turn the phone, on top of the touch camera (on by default in Half-Life 2)." = "Le mode trackpad fait tourner la caméra en glissant le doigt sur la moitié droite de l'écran ; le bouton du mode de caméra bascule aussi ce réglage en jeu. La visée au gyroscope fait tourner la caméra quand vous tournez le téléphone, en plus de la caméra tactile (active par défaut dans Half-Life 2).";
+"Trackpad mode turns the camera as you slide a finger on the right half of the screen; the camera mode button also toggles this in game. Gyro aiming turns the camera as you turn the phone, on top of the touch camera (on by default in Half-Life 2). The console button shows in the menus and opens the developer console with a keyboard." = "Le mode trackpad fait tourner la caméra en glissant le doigt sur la moitié droite de l'écran ; le bouton du mode de caméra bascule aussi ce réglage en jeu. La visée au gyroscope fait tourner la caméra quand vous tournez le téléphone, en plus de la caméra tactile (active par défaut dans Half-Life 2). Le bouton Console s'affiche dans les menus et ouvre la console de développement avec un clavier.";
+"Zoom button" = "Bouton de zoom";
+"Console button" = "Bouton Console";
 "On-screen controls" = "Commandes à l’écran";
 "Automatic" = "Automatique";
 "Always" = "Toujours";

@@ -14,6 +14,7 @@
 #include "lifecycle_ios.h"
 #include "scene_ios.h"
 #include "lan_ui.h"
+#include "console_ui.h"
 #include "settings.h"
 
 // Échelle points -> pixels. Sur simulateur (rendu OpenGL ES logiciel,
@@ -85,6 +86,8 @@ int rt_sdl_request_relative(int on);   // sdl_input.c: guest SDL_SetRelativeMous
 void rt_input_nudge_mouse(void);   // sdl_input.c: switch Source out of gamepad input mode
 void rt_ios_log(const char *fmt, ...);   // game_state.c: stderr + in-app developer console
 void rt_ios_hw_input_note(void);
+void rt_ios_touch_event_push_begin(void);
+void rt_ios_touch_event_push_end(void);
 int rt_ios_hw_input_recent(void);
 int rt_ios_keyboard_attached(void);
 int rt_ios_mouse_attached(void);
@@ -165,6 +168,28 @@ static void push_text_input(NSString *text) {
         strcpy(event.text.text, utf8);
         SDL_PushEvent(&event);
     }
+}
+// Line typed in the console bar (console_ui.m): the text, then Enter, as a
+// keyboard would send them. Not hardware input, so the touch controls stay.
+void rt_ios_type_line(const char *utf8) {
+    rt_ios_touch_event_push_begin();
+    last_text_sent = nil;   // the same line twice in a row is not a duplicate keystroke
+    push_text_input(@(utf8));
+    rt_ios_touch_event_push_end();
+    for (int up = 0; up < 2; ++up)
+        // Down and up in different frames: vgui can miss a key released in the frame it was pressed.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((up ? .15 : .05) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            SDL_Event event;
+            SDL_zero(event);
+            event.type = up ? SDL_KEYUP : SDL_KEYDOWN;
+            event.key.windowID = game_window ? SDL_GetWindowID(game_window) : 0;
+            event.key.state = up ? SDL_RELEASED : SDL_PRESSED;
+            event.key.keysym.scancode = SDL_SCANCODE_RETURN;
+            event.key.keysym.sym = SDLK_RETURN;
+            rt_ios_touch_event_push_begin();
+            SDL_PushEvent(&event);
+            rt_ios_touch_event_push_end();
+        });
 }
 static BOOL presses_suppress_text(NSSet<UIPress *> *presses) {
     if (@available(iOS 13.4, *)) {
@@ -564,6 +589,7 @@ SDL_Window *rt_ios_create_window(const char *title, int x, int y, int w, int h, 
     rt_ios_scene_adopt(window);
     game_window = window;
     rt_ios_touch_controls_attach(window);   // commandes tactiles (touch_controls.m)
+    rt_ios_console_ui_attach(window);       // bouton Console des menus (console_ui.m)
     rt_ios_lan_ui_attach(window);           // LAN co-op (lan_ui.m), au-dessus
     return window;
 }

@@ -9,7 +9,7 @@
 #define SMALL (B * .75f)
 #define EDGE (B * .45f)
 
-// Portal 2 : la disposition d'origine, inchangée.
+// Portal 2 : la disposition d'origine, plus le zoom.
 static const rt_touch_button portal2[] = {
     // Portails, en miroir sous le compteur d'images : bleu à l'extérieur, orange à l'intérieur.
     {RT_TOUCH_FIRE, NULL, RT_TOUCH_BLUE, .06f, .19f, 0, 0, 60, RT_TOUCH_PORTAL},
@@ -24,6 +24,8 @@ static const rt_touch_button portal2[] = {
     {RT_TOUCH_FLAG_ERROR, "xmark", RT_TOUCH_FLAG, 1, 0, -B * 1.35f, EDGE, SMALL, RT_TOUCH_DATASET},
     // Mode de la caméra, dans le coin en bas à gauche (icône selon le mode).
     {RT_TOUCH_LOOK_MODE, "r.joystick.fill", RT_TOUCH_INK, 0, 1, EDGE, -EDGE, SMALL, 0},
+    // Zoom, au-dessus du stick de déplacement : le pouce droit continue de viser.
+    {RT_TOUCH_ZOOM, "plus.magnifyingglass", RT_TOUCH_INK, .07f, .42f, 0, 0, 50, RT_TOUCH_OPTIONAL_ZOOM},
 };
 
 // Half-Life 2 : sept commandes de jeu de la taille des boutons, réparties
