@@ -1273,13 +1273,13 @@ RT_CHECK(d3d9_library_abi_from_exports) {
 RT_CHECK(d3d9_upstream_config_defaults) {
     char buf[1024], want[1024];
     const char *user = "/Users/u/Library/Application Support/Portal 2 Natif";
-    assert(rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, user, "/p/build", NULL) == 0);
+    assert(rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, user, "/p/build", NULL, 1) == 0);
     snprintf(want, sizeof(want), "%s;adapter.spoof=nvidia;log.dir=%s/d3d9metal-logs", rt_d3d9_memory_defaults, user);
     assert(!strcmp(buf, want));
     static const struct { const char *vendor, *spoof; } vendors[] = {
         {"10de", "nvidia"}, {"10DE", "nvidia"}, {"1002", "amd"}, {"106b", "none"}, {"8086", "none"}, {"", "nvidia"}, {"zz", "nvidia"}};
     for (size_t i = 0; i < sizeof(vendors) / sizeof(*vendors); ++i) {
-        rt_d3d9_upstream_defaults(buf, sizeof(buf), vendors[i].vendor, user, "/p/build", NULL);
+        rt_d3d9_upstream_defaults(buf, sizeof(buf), vendors[i].vendor, user, "/p/build", NULL, 1);
         char key[64]; snprintf(key, sizeof(key), ";adapter.spoof=%s;", vendors[i].spoof);
         assert(strstr(buf, key));
     }
@@ -1287,17 +1287,17 @@ RT_CHECK(d3d9_upstream_config_defaults) {
         {"/Applications/Portal 2 Natif.app/Contents/MacOS", 1}, {"/x/Half-Life 2 Natif.app", 1}, {"/p/build", 0},
         {"/p/foo.appx/bin", 0}, {"/p/.apps/build", 0}, {NULL, 0}};
     for (size_t i = 0; i < sizeof(dirs) / sizeof(*dirs); ++i) {
-        int flags = rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, user, dirs[i].dir, NULL);
+        int flags = rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, user, dirs[i].dir, NULL, 1);
         assert(!!(flags & RT_D3D9_CONFIG_CACHE_OFF) == dirs[i].off);
         const char *tail = ";shaderCache.enable=false";
         size_t n = strlen(buf), t = strlen(tail);
         assert((n > t && !strcmp(buf + n - t, tail)) == dirs[i].off);
     }
-    rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, "/a;b", "/p/build", NULL);   // « ; » couperait la chaîne
+    rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, "/a;b", "/p/build", NULL, 1);   // « ; » couperait la chaîne
     assert(!strstr(buf, "log.dir"));
-    rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, NULL, "/p/build", NULL);
+    rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, NULL, "/p/build", NULL, 1);
     assert(!strstr(buf, "log.dir"));
-    assert(rt_d3d9_upstream_defaults(buf, 64, NULL, user, "/x/A.app", NULL) == 0 && !strncmp(buf, rt_d3d9_memory_defaults, 63));
+    assert(rt_d3d9_upstream_defaults(buf, 64, NULL, user, "/x/A.app", NULL, 1) == 0 && !strncmp(buf, rt_d3d9_memory_defaults, 63));
 }
 
 // Bibliothèque qui connaît shaderCache.dir : le cache va dans le dossier donné
@@ -1309,15 +1309,15 @@ RT_CHECK(d3d9_upstream_cache_dir_keeps_the_cache_on) {
     const char *cache = "/Users/u/Library/Application Support/Portal 2 Natif/d3d9metal-cache";
     static const char *const dirs[] = {"/x/Portal 2 Natif.app/Contents/MacOS", "/p/build", NULL};
     for (size_t i = 0; i < sizeof(dirs) / sizeof(*dirs); ++i) {
-        assert(rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, user, dirs[i], cache) == 0);
+        assert(rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, user, dirs[i], cache, 1) == 0);
         const char *key = strstr(buf, ";shaderCache.dir=");
         assert(key && !strcmp(key + strlen(";shaderCache.dir="), cache) && !strstr(buf, "shaderCache.enable"));
     }
     static const char *const unusable[] = {NULL, "", "/a;b"};
     for (size_t i = 0; i < sizeof(unusable) / sizeof(*unusable); ++i) {
-        assert(rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, user, app, unusable[i]) == RT_D3D9_CONFIG_CACHE_OFF);
+        assert(rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, user, app, unusable[i], 1) == RT_D3D9_CONFIG_CACHE_OFF);
         assert(strstr(buf, ";shaderCache.enable=false") && !strstr(buf, "shaderCache.dir"));
-        assert(rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, user, "/p/build", unusable[i]) == 0);
+        assert(rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, user, "/p/build", unusable[i], 1) == 0);
         assert(!strstr(buf, "shaderCache"));
     }
 }
@@ -1418,7 +1418,8 @@ RT_CHECK(d3d9_upstream_config_reaches_mtld3d_config) {
     up_setup();
     assert(rt_d3d9_available() && rt_d3d9_abi() == RT_D3D9_ABI_UPSTREAM);
     char defaults[PATH_MAX + 256], want[PATH_MAX + 512];
-    rt_d3d9_upstream_defaults(defaults, sizeof(defaults), getenv("P2_D3D9_VENDOR_ID"), rt_user_root(), rt_executable_dir(), NULL);
+    rt_d3d9_upstream_defaults(defaults, sizeof(defaults), getenv("P2_D3D9_VENDOR_ID"), rt_user_root(), rt_executable_dir(), NULL, 0);
+    assert(strstr(defaults, ";color.hdr.enable=false"));   // marge de test 0 : écran inconnu, pas de HDR
     snprintf(want, sizeof(want), "%s;adapter.spoof=amd;shaderCache.enable=true", defaults);
     assert(!strcmp(getenv("MTLD3D_CONFIG"), want));   // valeur de l'utilisateur en dernier : elle l'emporte
     up_setup();                                        // pas de doublon au rechargement
@@ -1455,6 +1456,35 @@ RT_CHECK(d3d9_upstream_cache_dir_follows_p2_d3d9_cache) {
     up_teardown();
     assert(!rmdir(dir) && !rmdir(root));
     for (int i = 0; i < 2; ++i) { if (saved[i]) setenv(names[i], saved[i], 1); else unsetenv(names[i]); free(saved[i]); }
+}
+
+// HDR de l'amont : gardé seulement pour un écran dont la marge EDR maximale
+// dépasse 2× (issue #101 : plein écran figé sur une dalle à 2,00×). La clé
+// vient avant celles de l'utilisateur, qui peut donc le forcer.
+RT_CHECK(d3d9_upstream_hdr_follows_the_display) {
+    static const struct { double potential; int hdr; } screens[] = {
+        {16.0, 1}, {4.0, 1}, {2.5, 1}, {2.0, 0}, {2.0000001, 0}, {1.0, 0}, {0.0, 0}, {-1.0, 0}, {NAN, 0}, {INFINITY, 0}};
+    for (size_t i = 0; i < sizeof(screens) / sizeof(*screens); ++i)
+        assert(rt_d3d9_hdr_for_headroom(screens[i].potential) == screens[i].hdr);
+    char buf[1024];
+    rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, "/u", "/p/build", NULL, 1);
+    assert(!strstr(buf, "color.hdr"));
+    rt_d3d9_upstream_defaults(buf, sizeof(buf), NULL, "/u", "/x/A.app", NULL, 0);
+    assert(strstr(buf, ";adapter.spoof=nvidia;color.hdr.enable=false;log.dir=/u/d3d9metal-logs;shaderCache.enable=false"));
+    // Par le vrai chemin de chargement : la marge de l'écran décide.
+    const char *given = getenv("MTLD3D_CONFIG");
+    char *saved = given ? strdup(given) : NULL;
+    static const struct { double potential; int off; } runs[] = {{16.0, 0}, {2.0, 1}};
+    for (size_t i = 0; i < sizeof(runs) / sizeof(*runs); ++i) {
+        unsetenv("MTLD3D_CONFIG");
+        rt_d3d9_set_test_headroom(runs[i].potential);
+        up_setup();
+        assert(rt_d3d9_available() && !!strstr(getenv("MTLD3D_CONFIG"), "color.hdr.enable=false") == runs[i].off);
+        up_teardown();
+    }
+    rt_d3d9_set_test_headroom(0);
+    if (saved) setenv("MTLD3D_CONFIG", saved, 1); else unsetenv("MTLD3D_CONFIG");
+    free(saved);
 }
 
 // Chaque appel à la bibliothèque amont se fait verrou invité relâché
