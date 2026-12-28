@@ -155,8 +155,8 @@ since mtld3d logs next to the executable by default, which may be inside
 a signed app; and, for the same reason, `shaderCache.dir=<user_dir>/d3d9metal-cache`
 (`P2_D3D9_CACHE` moves it), where upstream keeps `mtld3d_shaders.bin`.
 
-`shaderCache.dir` is not in upstream's main yet, nor in the pinned
-`MTLD3D_REV`. A library without it would ignore the key, with only a warning
+`shaderCache.dir` came with upstream's v0.21.0; the pinned `MTLD3D_REV` has
+it. An older library would ignore the key, with only a warning
 in its log, and write the cache next to the executable anyway. The library
 exports no version, so the bridge looks for the key's name in the loaded
 library's `__TEXT` segment, where the names of all the keys it decodes are.
@@ -238,8 +238,9 @@ Native plugins (`native_plugin.c`) still run with the guest lock held.
 <summary>Lock memory</summary>
 
 `Lock`/`LockRect`/`LockBox` return the library's own
-memory, outside the guest window, until upstream accepts a host-supplied
-range ([athei/mtld3d#1248](https://github.com/athei/mtld3d/issues/1248)).
+memory, outside the guest window. Upstream can now take that memory from the
+host (`mtld3d_set_lock_memory_source`, in the pinned `MTLD3D_REV`); the bridge
+does not use it yet.
 `runtime/d3d9_lock.c` maps the host pages covering the locked area into
 guest memory with `vm_remap(copy = FALSE)`: the same physical pages, so
 game writes, GPU reads and library readbacks see each other without a
@@ -302,7 +303,7 @@ the main thread blocks on the device mutex itself, the case above.
 <summary>What it does not get from the runtime</summary>
 
 It gets neither the display modes (it enumerates CoreGraphics modes itself, see
-below), nor a shader cache inside an app (off, see above), nor the device id.
+below) nor the device id.
 
 </details>
 

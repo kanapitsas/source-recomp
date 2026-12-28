@@ -128,7 +128,7 @@ STEAM_SUPPORT="$HOME/Library/Application Support/Steam"
 # libd3d9metal from its native host branch. The bridge runs either
 # (docs/d3d9-bridge.md, "Two library ABIs").
 MTLD3D_URL="https://github.com/athei/mtld3d.git"
-MTLD3D_REV="8efd34e7044f6bdeeffefac80fb1b215b3878b46"   # main, pinned
+MTLD3D_REV="1f20e12c23e6cc1797b3a5c58e435665ffba50cf"   # v0.21.1, pinned
 MTLD3D_MIN_MACOS=26                                      # upstream's deployment target
 MTLD3D_FORK_URL="https://github.com/kanapitsas/mtld3d.git"
 MTLD3D_FORK_REV="101f37d3d45c760e95e20176f758b9d309c23885"   # feat/native-host, pinned
