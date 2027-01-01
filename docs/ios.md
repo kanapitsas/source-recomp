@@ -34,6 +34,7 @@ controls to Always or Never in Settings to override).
 | right edge | jump (middle), use (bottom), crouch (left of them) |
 | top left and right | blue and orange portals, only when back taps are off |
 | top right, small | pause; ✗ to report a wrong back tap while recording taps |
+| left edge, above the move stick | zoom: one tap zooms in, another zooms out (hidden with **Zoom button** in Settings) |
 | bottom left, small | camera mode (stick or trackpad) |
 
 The controls stay inside the safe area. The iPhone Duo reports none on its
@@ -108,6 +109,8 @@ device set to French. Changes take effect the next time the game starts.
 | Swap left and right | `P2_BACKTAP_INVERT` | off (on top of the correction the app applies on an iPhone Duo) |
 | Record taps | `P2_BACKTAP_RAW=Documents/backtap/` | off; see [backtap.md](backtap.md) |
 | Portal buttons | `P2_PORTAL_BUTTONS` | automatic (when back taps are off), always, never |
+| Zoom button | `P2_ZOOM_BUTTON` | on by default, Portal 2 only: sends a middle click, the game's default zoom |
+| Console button | key `P2ConsoleButton` / `P2_CONSOLE_BUTTON` | off by default; see [Developer console](#developer-console) |
 | Enable LAN co-op | key `P2LanCoop` / `P2_LAN_UI` | off by default; see [LAN co-op](#lan-co-op-portal-2) |
 | Log | `P2_LOG_FILE=Documents/game.log` | off by default |
 
@@ -118,6 +121,15 @@ place. The page is `ios/Settings.bundle`, copied into the app by
 launch, and `tests/checks_ios_settings.c` checks that the keys match. In the
 simulator: `xcrun simctl spawn <device> defaults write <bundle id>
 P2ResolutionScale -string 1.5`.
+
+### Developer console
+
+Turn on **Console button** in the game's Settings page. A **Console** button
+then appears in the main menu and the pause menu. It opens the game's developer
+console and a text field above the on-screen keyboard: Return sends the line to
+the console, the keyboard button hides the keyboard to show the latest output,
+the cross closes the console (and, from the pause menu, returns to the game). With a hardware keyboard,
+type straight into the console. The code is in `runtime/ios/console_ui.m`.
 
 ### LAN co-op (Portal 2)
 

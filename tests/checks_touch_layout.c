@@ -100,7 +100,8 @@ RT_CHECK(ios_touch_layout_hl2_has_every_command) {
     }
 }
 
-// Portal 2 : mêmes centres que les formules d'avant les dispositions par jeu.
+// Portal 2 : mêmes centres que les formules d'avant les dispositions par jeu,
+// puis le zoom (ajouté en dernier).
 RT_CHECK(ios_touch_layout_portal2_unchanged) {
     int n;
     const rt_touch_button *b = rt_touch_layout(RT_IOS_LAYOUT_PORTAL2, &n);
@@ -111,7 +112,8 @@ RT_CHECK(ios_touch_layout_portal2_unchanged) {
         {RT_TOUCH_JUMP, x + w * .94, y + h * .50, k, 0}, {RT_TOUCH_CROUCH, x + w * .80, y + h * .40, k, 0},
         {RT_TOUCH_USE, x + w * .94, y + h * .80, k, 0}, {RT_TOUCH_PAUSE, x + w - k * .45, y + k * .45, k * .75, 0},
         {RT_TOUCH_FLAG_ERROR, x + w - k * 1.35, y + k * .45, k * .75, RT_TOUCH_DATASET},
-        {RT_TOUCH_LOOK_MODE, x + k * .45, y + h - k * .45, k * .75, 0}};
+        {RT_TOUCH_LOOK_MODE, x + k * .45, y + h - k * .45, k * .75, 0},
+        {RT_TOUCH_ZOOM, x + w * .07, y + h * .42, 50, RT_TOUCH_OPTIONAL_ZOOM}};
     assert(n == (int)(sizeof(old) / sizeof(*old)));
     for (int i = 0; i < n; ++i) {
         double cx, cy;
