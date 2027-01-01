@@ -143,7 +143,9 @@ class Operand:
 
 def disassemble(image, base, objdump, start=None, stop=None):
     window = [f'--start-address={start:#x}', f'--stop-address={stop:#x}'] if start is not None else []
-    result = subprocess.run([objdump, '-d', '-z', '--x86-asm-syntax=intel',
+    # --print-imm-hex: LLVM prints immediates in decimal by default up to version 15
+    # (old Xcode command line tools); code_pointer_roots only reads hexadecimal ones.
+    result = subprocess.run([objdump, '-d', '-z', '--x86-asm-syntax=intel', '--print-imm-hex',
                              f'--adjust-vma={base:#x}', *window, str(image)],
                             check=True, capture_output=True, text=True)
     insns = {}
@@ -1367,7 +1369,7 @@ def _objdump_tool(objdump):
 def disasm_cache_key(mod, objdump):
     """Name (without extension) of a module's entry in the disassembly cache."""
     tool = _objdump_tool(objdump)
-    identity = (f'parser-v2:{mod["base"]}:{tool}:'
+    identity = (f'parser-v3:{mod["base"]}:{tool}:'
                 f'{tool.stat().st_mtime_ns}:{tool.stat().st_size}').encode()
     image = Path(mod['image'])
     info = image.stat()

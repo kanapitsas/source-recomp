@@ -1,6 +1,6 @@
 # Development log
 
-## Current state (17 December 2026, v0.5.2)
+## Current state (1 January 2027, v0.6.0)
 
 - **Mac**: playable from `~/Applications/Portal 2 Natif.app`. Metal
   (Direct3D 9 bridge to mtld3d) is the default renderer when the Metal
@@ -253,6 +253,13 @@ forcing buffer usage, `gl_bufmode`, an order file of hot functions
 
 ## History
 
+- **1 Jan. 2027** (v0.6.0): LAN co-op panel with map transfer for Mac and iOS
+  (#87, #106); step-by-step installer (#102); functions left out of the build
+  with old Xcode command line tools, whose `objdump` prints immediates in
+  decimal (#110, #111); HDR only on displays with more than 2x headroom (#101,
+  #105); heap reserve for Workshop downloads (#72, #100); iPad keyboard,
+  trackpad and mouse (#84, #85, #88); copy of app saves to the Steam folder
+  (#64, #103); Portal follows the Steam language (#104).
 - **17 Dec. 2026** (v0.5.2): the depot check pinned a damaged `client.so`
   (the clean file plus 4,096 stale bytes), so it rejected every clean
   download of the 7 December release (#80); its message now shows the
