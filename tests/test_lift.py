@@ -8,6 +8,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 spec = importlib.util.spec_from_file_location('lift', Path(__file__).resolve().parents[1] / 'tools/lift.py')
 lift = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lift)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_port_roots import llvm_objdump, write_elf  # noqa: E402
 
 
 class LifterTests(unittest.TestCase):
@@ -445,3 +447,32 @@ class LazyInsnsResync(unittest.TestCase):
             self.assertNotIn(0x1000020, dict(insns))
             self.assertIn(0x1000020, insns)
             self.assertEqual(insns.get(0x1000020), (0x1000021, 'push', 'ebp'))
+
+
+@unittest.skipUnless(llvm_objdump(), "needs LLVM's objdump (--x86-asm-syntax)")
+class DecimalObjdumpTests(unittest.TestCase):
+    """LLVM's objdump prints immediates in decimal by default up to version 15
+    (old Xcode command line tools): the functions whose address is only taken
+    by a `push imm` were silently not compiled, and the game stopped on
+    "target not recompiled" (#110)."""
+
+    def test_functions_taken_by_an_immediate_are_found(self):
+        import os
+        import shutil
+        import tempfile
+        base = 0x1000000
+        # push 0x1000110 (relocated); ret; int3 up to 0x110: mov eax, 1; ret
+        code = (bytes.fromhex('6810010001c3') + b'\xcc' * 16)[:16] + bytes.fromhex('b801000000c3')
+        with tempfile.TemporaryDirectory() as directory:
+            image = Path(directory) / 'a.so'
+            write_elf(image, code)
+            # The default of an old objdump, before the caller's own options.
+            old = Path(directory) / 'objdump'
+            old.write_text(f'#!/bin/sh\nexec "{shutil.which("objdump")}" --no-print-imm-hex "$@"\n')
+            os.chmod(old, 0o755)
+            module = dict(name='a.so', base=base, gotplt=0,
+                          loads=[dict(flags=5, vaddr=base, filesz=image.stat().st_size)])
+            for objdump in ('objdump', str(old)):
+                insns = lift.disassemble(image, base, objdump)
+                self.assertEqual(insns[base + 0x100], (base + 0x105, 'push', '0x1000110'))
+                self.assertEqual(lift.code_pointer_roots(module, insns), {base + 0x110})

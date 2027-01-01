@@ -44,7 +44,7 @@ def module_paths(depot, game):
 
 def disassemble(path, objdump='objdump'):
     """[(address, bytes, masked text)] of every decoded instruction, in order."""
-    out = subprocess.run([objdump, '-d', '-z', '--x86-asm-syntax=intel', '--no-show-raw-insn', str(path)],
+    out = subprocess.run([objdump, '-d', '-z', '--x86-asm-syntax=intel', '--print-imm-hex', '--no-show-raw-insn', str(path)],
                          check=True, capture_output=True, text=True).stdout
     raw = subprocess.run([objdump, '-d', '-z', '--x86-asm-syntax=intel', str(path)],
                          check=True, capture_output=True, text=True).stdout
