@@ -541,7 +541,8 @@ static void sync_pointer(SDL_Window *window) {
         rt_ios_log("[ios] pointer lock %s: mouse %d keyboard %d ui %d app %d gcmouse %d rc %d sdl_rel %d\n",
                    want ? "requested" : "released", mouse, keyboard, ui, app, (int)SDL_HasGCMouse(),
                    rc, (int)SDL_GetRelativeMouseMode());
-    } else if (!want && !ui && !app && !(mouse || keyboard || SDL_HasGCMouse()) && (!pointer_last_ui || pointer_last_app)) {
+    } else if (!want && !(mouse || keyboard || SDL_HasGCMouse()) &&
+               rt_ios_play_resumed(ui, app, pointer_last_ui, pointer_last_app)) {
         rt_ios_log("[ios] pointer lock unavailable: mouse 0 keyboard 0 gcmouse 0 uikit_key 0\n");
     }
     SDL_SysWMinfo info;
