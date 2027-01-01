@@ -13,6 +13,8 @@
 # packed as p2-host-deps-<version>-macos-arm64.tar.xz with its SHA-256.
 #
 # usage: tools/build_host_deps.sh [work dir]     (default ../work/host-deps)
+# The work dir's path must not hold a space (Fontconfig's build splits it);
+# a link without one to the real folder works.
 # Needs: Xcode command line tools, cmake, ninja, pkg-config, Rust 1.100+;
 # meson is installed in a venv inside the work dir.
 set -euo pipefail
@@ -20,7 +22,7 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${1:-$REPO/../work/host-deps}"
 # Bump when anything below changes, then update HOST_DEPS_* in setup.sh.
-BUNDLE_VERSION=2   # 2: upstream mtld3d's libd3d9 beside the fork's libd3d9metal
+BUNDLE_VERSION=3   # 3: upstream mtld3d v0.21.1 (shaderCache.dir); 2: upstream's libd3d9 beside the fork's libd3d9metal
 MIN_MACOS=13.0
 # Same sources and checksums as Homebrew's formulae (the versions tested on Mac).
 SDL3_URL=https://github.com/libsdl-org/SDL/releases/download/release-3.4.20/SDL3-3.4.20.tar.gz
@@ -50,6 +52,9 @@ for t in cmake ninja pkg-config cargo gperf; do
 done
 mkdir -p "$WORK/src"
 WORK="$(cd "$WORK" && pwd)"
+case "$WORK" in *[[:space:]]*) echo "the work dir's path holds a space: $WORK
+Pass a link to it: ln -s \"$WORK\" /tmp/host-deps && $0 /tmp/host-deps" >&2; exit 1 ;; esac
+WORK_REAL="$(cd "$WORK" && pwd -P)"   # cargo names the real folder when WORK is a link
 NAME="p2-host-deps-$BUNDLE_VERSION-macos-arm64"
 PREFIX="$WORK/$NAME"
 rm -rf "$PREFIX" "$WORK/build"
@@ -150,9 +155,10 @@ without_build_paths() {
     while [ "$1" != -- ]; do cflags+=("$1"); shift; done
     shift
     rust=(--remap-path-prefix="$HOME=~" --remap-path-prefix="$CARGO_HOME_DIR=cargo"
-          --remap-path-prefix="$target=target" --remap-path-prefix="$src=mtld3d")
+          --remap-path-prefix="$target=target" --remap-path-prefix="$src=mtld3d"
+          --remap-path-prefix="$WORK_REAL${target#"$WORK"}=target" --remap-path-prefix="$WORK_REAL${src#"$WORK"}=mtld3d")
     c=$(printf '%q ' ${cflags[@]+"${cflags[@]}"} -ffile-prefix-map="$HOME=~" -ffile-prefix-map="$CARGO_HOME_DIR=cargo" \
-        -ffile-prefix-map="$src=mtld3d")
+        -ffile-prefix-map="$src=mtld3d" -ffile-prefix-map="$WORK_REAL${src#"$WORK"}=mtld3d")
     IFS=$'\x1f'
     CARGO_ENCODED_RUSTFLAGS="${rust[*]}" CC_SHELL_ESCAPED_FLAGS=1 CFLAGS="$c" CXXFLAGS="$c" "$@"
 }
@@ -212,7 +218,7 @@ rm -rf share var bin
 # stabs, for one); a file grep cannot read fails the build.
 leak_scan() {
     local status=0
-    grep -qaF -e "$HOME" -e "$WORK" -e "$CARGO_HOME_DIR" "$1" || status=$?
+    grep -qaF -e "$HOME" -e "$WORK" -e "$WORK_REAL" -e "$CARGO_HOME_DIR" "$1" || status=$?
     case $status in
         0) echo "$1" ;;
         1) ;;

@@ -28,6 +28,7 @@
 #include "sdl_common.h"
 #include <dlfcn.h>
 #include <limits.h>
+#include <mach-o/getsect.h>
 #include <math.h>
 #include <objc/message.h>
 #include <objc/runtime.h>
@@ -78,6 +79,7 @@ static d3d9metal_create_fn library_create, test_create;
 static d3d9_create_ex_fn library_create_ex, test_create_ex;
 static int library_state;   // 0 : à charger, 1 : prête, -1 : absente ou refusée
 static int library_abi, test_abi;   // RT_D3D9_ABI_*
+static int test_cache_dir_key;      // la bibliothèque amont factice connaît shaderCache.dir
 static char library_path[PATH_MAX];
 int rt_d3d9_unlocked_calls;   // ABI amont : verrou invité relâché autour des appels (D3D9_HOST)
 int rt_d3d9_abi(void) { return library_state > 0 ? library_abi : RT_D3D9_ABI_NONE; }
@@ -142,6 +144,7 @@ void rt_d3d9_set_upstream_library(d3d9metal_create_fn create) {
     library_abi = RT_D3D9_ABI_NONE; rt_d3d9_unlocked_calls = 0;
     pthread_mutex_unlock(&library_lock);
 }
+void rt_d3d9_set_upstream_cache_dir_key(int known) { test_cache_dir_key = known; }
 void rt_d3d9_set_library_ex(d3d9_create_ex_fn create_ex) {
     pthread_mutex_lock(&library_lock);
     test_create_ex = create_ex;
@@ -301,12 +304,15 @@ static int inside_app_bundle(const char *dir) {
 //   passe la couche en HDR (EDR) dès que l'écran annonce une marge.
 // - log.dir : par défaut, mtld3d-logs à côté de l'exécutable, qui peut être
 //   dans un paquet .app signé ; ici <user_root>/d3d9metal-logs.
-// - shaderCache.enable=false si l'exécutable est dans un paquet .app : le
-//   cache (mtld3d_shaders.bin) s'écrit à côté de l'exécutable, sans clé pour
-//   le déplacer, donc dans le paquet signé. Ailleurs (build/), il reste actif.
+// - shaderCache.dir=cache : dossier du cache de shaders (mtld3d_shaders.bin),
+//   sinon écrit à côté de l'exécutable. cache est NULL si la bibliothèque ne
+//   connaît pas la clé (elle l'ignorerait et écrirait quand même à côté de
+//   l'exécutable) ou si aucun dossier n'est utilisable : dans un paquet .app
+//   signé, le cache est alors coupé (shaderCache.enable=false) ; ailleurs
+//   (build/), il reste actif à côté de l'exécutable.
 // Rend RT_D3D9_CONFIG_CACHE_OFF si le cache est coupé.
 int rt_d3d9_upstream_defaults(char *out, size_t size, const char *vendor, const char *user_root, const char *exe_dir,
-                              int hdr) {
+                              const char *cache, int hdr) {
     uint16_t id = parse_id(vendor, 0x10de);
     const char *spoof = id == 0x10de ? "nvidia" : id == 0x1002 ? "amd" : "none";
     int flags = 0;
@@ -315,12 +321,37 @@ int rt_d3d9_upstream_defaults(char *out, size_t size, const char *vendor, const 
     // Un chemin contenant « ; » couperait la chaîne : clé omise.
     if (user_root && *user_root && !strchr(user_root, ';') && used < size)
         used += (size_t)snprintf(out + used, size - used, ";log.dir=%s/d3d9metal-logs", user_root);
-    if (inside_app_bundle(exe_dir) && used < size) {
+    if (cache && *cache && !strchr(cache, ';')) {
+        if (used < size) used += (size_t)snprintf(out + used, size - used, ";shaderCache.dir=%s", cache);
+    } else if (inside_app_bundle(exe_dir) && used < size) {
         used += (size_t)snprintf(out + used, size - used, ";shaderCache.enable=false");
         flags |= RT_D3D9_CONFIG_CACHE_OFF;
     }
     if (used >= size) { snprintf(out, size, "%s", rt_d3d9_memory_defaults); flags = 0; }   // tronqué : le minimum
     return flags;
+}
+
+// La bibliothèque amont connaît-elle cette clé de réglage ? Elle n'exporte ni
+// version ni liste de clés, et une clé inconnue est ignorée avec un simple
+// avertissement dans son journal. Mais le nom de chaque clé qu'elle décode est
+// une chaîne de son segment __TEXT (table KEYS de son config.rs) : on l'y
+// cherche, dans l'image qui contient symbol. En cas de doute : non.
+int rt_d3d9_library_has_key(const void *symbol, const char *key) {
+    Dl_info image;
+    if (!symbol || !key || !*key || !dladdr(symbol, &image) || !image.dli_fbase) return 0;
+    unsigned long size = 0;
+    const uint8_t *text = getsegmentdata((const struct mach_header_64 *)image.dli_fbase, "__TEXT", &size);
+    return text && memmem(text, size, key, strlen(key)) != NULL;
+}
+
+// Dossier du cache de shaders : P2_D3D9_CACHE, sinon <user_root>/d3d9metal-cache,
+// créé au besoin ; NULL s'il n'est pas utilisable.
+static const char *shader_cache_dir(void) {
+    const char *env = getenv("P2_D3D9_CACHE"), *user = rt_user_root();
+    cache_dir[0] = 0;
+    if (env && *env) snprintf(cache_dir, sizeof(cache_dir), "%s", env);
+    else if (user && *user) snprintf(cache_dir, sizeof(cache_dir), "%s/d3d9metal-cache", user);
+    return cache_dir[0] && (!mkdir(cache_dir, 0755) || access(cache_dir, W_OK) == 0) ? cache_dir : NULL;
 }
 
 static void fill_host(void) {
@@ -333,12 +364,8 @@ static void fill_host(void) {
         // désactive les textures de profondeur des ombres dynamiques
         // (r_flashlightdepthtexture 0, issue #20). OpenGL les a déjà.
         .vendor_id = env_id("P2_D3D9_VENDOR_ID", 0x10de), .device_id = env_id("P2_D3D9_DEVICE_ID", 0),
-        .cache_dir = NULL,
+        .cache_dir = shader_cache_dir(),
     };
-    const char *env = getenv("P2_D3D9_CACHE"), *user = rt_user_root();
-    if (env && *env) snprintf(cache_dir, sizeof(cache_dir), "%s", env);
-    else if (user && *user) snprintf(cache_dir, sizeof(cache_dir), "%s/d3d9metal-cache", user);
-    if (cache_dir[0] && (!mkdir(cache_dir, 0755) || access(cache_dir, W_OK) == 0)) host.cache_dir = cache_dir;
     // Modes de l'écran tels que le jeu les voit par SDL (EnumAdapterModes).
     uint32_t found[MODE_CAPACITY][3];
     unsigned count = rt_sdl_game_modes(found, MODE_CAPACITY);
@@ -378,16 +405,23 @@ static double screen_headroom(void) {
 #endif
 }
 
-static void configure_upstream(void) {
-    char defaults[PATH_MAX + 256];
+static void configure_upstream(int has_cache_dir_key) {
+    // Chemin absolu : mtld3d résout un chemin relatif depuis le dossier de
+    // l'exécutable (le paquet .app), pas depuis le dossier courant.
+    char defaults[2 * PATH_MAX + 256], absolute[PATH_MAX];
+    const char *cache = has_cache_dir_key ? shader_cache_dir() : NULL;
+    if (cache) cache = realpath(cache, absolute);
     double headroom = screen_headroom();
     int hdr = rt_d3d9_hdr_for_headroom(headroom);
     int flags = rt_d3d9_upstream_defaults(defaults, sizeof(defaults), getenv("P2_D3D9_VENDOR_ID"), rt_user_root(),
-                                          rt_executable_dir(), hdr);
+                                          rt_executable_dir(), cache, hdr);
     if (!hdr)
         fprintf(stderr, "d3d9: HDR off (color.hdr.enable=false): the display's peak headroom is %.2fx, HDR is kept "
                         "above 2x (MTLD3D_CONFIG=color.hdr.enable=true forces it)\n", headroom);
-    if (flags & RT_D3D9_CONFIG_CACHE_OFF)
+    if (flags & RT_D3D9_CONFIG_CACHE_OFF && has_cache_dir_key)
+        fprintf(stderr, "d3d9: shader cache off (shaderCache.enable=false): no usable cache directory (%s)\n",
+                cache_dir[0] ? cache_dir : "no user directory");
+    else if (flags & RT_D3D9_CONFIG_CACHE_OFF)
         fprintf(stderr, "d3d9: shader cache off (shaderCache.enable=false): libd3d9 writes it next to the executable, "
                         "inside the signed app bundle\n");
     prepend_config(defaults);
@@ -423,7 +457,8 @@ static int load_library(void) {
 #endif
         } else snprintf(library_path, sizeof(library_path), "(test library)");
         if (library_abi == RT_D3D9_ABI_UPSTREAM && create) {
-            configure_upstream();
+            // Bibliothèque factice : son image est la nôtre, le test répond pour elle.
+            configure_upstream(test_abi ? test_cache_dir_key : rt_d3d9_library_has_key((const void *)create, "shaderCache.dir"));
             library_create = create; library_create_ex = create_ex; library_state = 1;
             rt_d3d9_unlocked_calls = 1;
             fprintf(stderr, "d3d9: %s ready (upstream ABI: HWND is the NSView, guest lock released around calls, "

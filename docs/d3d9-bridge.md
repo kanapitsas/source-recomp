@@ -57,7 +57,7 @@ library sees them from different host threads.
 Sources are pinned commits: `MTLD3D_REV` in `deps/mtld3d` for upstream,
 `MTLD3D_FORK_REV` in `deps/mtld3d-native` for the fork. The prebuilt libraries
 come from the host-library download, and are only used when built from those
-commits (`host-deps-2` holds both libraries). `P2_NO_METAL=1` skips the Metal
+commits (`host-deps-3` holds both libraries). `P2_NO_METAL=1` skips the Metal
 renderer.
 
 By hand, follow the [manual build](usage.md#manual-build) after setting
@@ -102,7 +102,8 @@ A library that fails to load prints `d3d9: dlopen <path>: <dlerror reason>`.
   shadow depth textures of dynamic lights, issue #20). Whether
   `dxsupport.cfg` picks other NVIDIA-specific defaults that hurt on Apple GPUs
   is not checked; on Half-Life 2 the NVIDIA id costs nothing measurable.
-- **`P2_D3D9_CACHE`**: shader/PSO cache directory (default `<user_dir>/d3d9metal-cache`).
+- **`P2_D3D9_CACHE`**: shader/PSO cache directory (default `<user_dir>/d3d9metal-cache`);
+  for upstream, only a library that knows `shaderCache.dir` (see [Settings](#upstream-library-behaviour-to-know)).
 - **Memory caps**: before `d3d9metal_init` the runtime puts
   `memory.pageboxPoolCapMB=64;memory.vbibRetentionCapMB=192;memory.vramBudgetMB=1024`
   in front of `MTLD3D_CONFIG` (keys you set there come later and win).
@@ -151,14 +152,24 @@ the same memory caps as the fork; `adapter.spoof=nvidia`, the counterpart
 of the fork's vendor id (issue #20); `color.hdr.enable=false` on a display
 without enough headroom (see HDR below); `log.dir=<user_dir>/d3d9metal-logs`,
 since mtld3d logs next to the executable by default, which may be inside
-a signed app; and `shaderCache.enable=false` when the executable is inside
-a `.app` bundle, with a line on stderr, since upstream writes
-`mtld3d_shaders.bin` next to the executable and has no key to move it.
-Outside an app (`build/`) the cache stays on (`tools/bench_renderer.py`
-deletes that file next to its binary for a cold round). `P2_D3D9_VENDOR_ID` maps
+a signed app; and, for the same reason, `shaderCache.dir=<user_dir>/d3d9metal-cache`
+(`P2_D3D9_CACHE` moves it), where upstream keeps `mtld3d_shaders.bin`.
+
+`shaderCache.dir` came with upstream's v0.21.0; the pinned `MTLD3D_REV` has
+it. An older library would ignore the key, with only a warning
+in its log, and write the cache next to the executable anyway. The library
+exports no version, so the bridge looks for the key's name in the loaded
+library's `__TEXT` segment, where the names of all the keys it decodes are.
+When the name is missing, or no cache directory is usable, the bridge sets
+`shaderCache.enable=false` instead if the executable is inside a `.app`
+bundle, with a line on stderr: every launch then compiles its shaders again.
+Outside an app (`build/`) the cache stays on, next to the executable.
+`tools/bench_renderer.py` deletes both locations for a cold round.
+
+`P2_D3D9_VENDOR_ID` maps
 to the spoofs upstream knows: `10de` to `nvidia`, `1002` to `amd`,
 anything else to `none` (the real Apple identity); `P2_D3D9_DEVICE_ID`
-and `P2_D3D9_CACHE` have no upstream counterpart.
+has no upstream counterpart.
 
 </details>
 
@@ -227,8 +238,9 @@ Native plugins (`native_plugin.c`) still run with the guest lock held.
 <summary>Lock memory</summary>
 
 `Lock`/`LockRect`/`LockBox` return the library's own
-memory, outside the guest window, until upstream accepts a host-supplied
-range ([athei/mtld3d#1248](https://github.com/athei/mtld3d/issues/1248)).
+memory, outside the guest window. Upstream can now take that memory from the
+host (`mtld3d_set_lock_memory_source`, in the pinned `MTLD3D_REV`); the bridge
+does not use it yet.
 `runtime/d3d9_lock.c` maps the host pages covering the locked area into
 guest memory with `vm_remap(copy = FALSE)`: the same physical pages, so
 game writes, GPU reads and library readbacks see each other without a
@@ -291,7 +303,7 @@ the main thread blocks on the device mutex itself, the case above.
 <summary>What it does not get from the runtime</summary>
 
 It gets neither the display modes (it enumerates CoreGraphics modes itself, see
-below), nor a shader cache inside an app (off, see above), nor the device id.
+below) nor the device id.
 
 </details>
 
