@@ -75,10 +75,6 @@ and replugs the real one for the game, which puts it in the first slot
 Two copies of the game on the same network can play co-op without a Steam
 lobby.
 
-> [!NOTE]
-> The panel described here is newer than v0.5.2: build from `main` to get it.
-> With v0.5.2, use the [developer console](#lan-co-op-from-the-console).
-
 **Open the panel**
 
 - Mac: press <kbd>F8</kbd> at any time. Tick **Show LAN Co-op button** in the

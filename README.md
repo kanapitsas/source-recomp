@@ -29,8 +29,8 @@ C for Apple silicon. No emulator, no Wine, no Rosetta.
 ## Status
 
 Latest release:
-[v0.5.2](https://github.com/kanapitsas/source-recomp/releases/tag/v0.5.2)
-(17 December 2026).
+[v0.6.0](https://github.com/kanapitsas/source-recomp/releases/tag/v0.6.0)
+(1 January 2027).
 
 | Game | Mac | iPhone | Details |
 |---|---|---|---|
@@ -236,8 +236,8 @@ Controller. Otherwise Steam keeps the controller to itself
 ([why](docs/usage.md#controllers)).
 
 **LAN co-op** (Portal 2) is explained in
-[docs/usage.md](docs/usage.md#lan-co-op-portal-2). The LAN Co-op panel, opened
-with <kbd>F8</kbd> on Mac, is newer than v0.5.2: build from `main` to get it.
+[docs/usage.md](docs/usage.md#lan-co-op-portal-2): on Mac, <kbd>F8</kbd> opens
+the LAN Co-op panel.
 
 **Saves** of Portal 2 can be
 [copied between the Mac and the iPhone](docs/usage.md#saves-between-mac-and-iphone-portal-2).
