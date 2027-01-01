@@ -57,7 +57,7 @@ library sees them from different host threads.
 Sources are pinned commits: `MTLD3D_REV` in `deps/mtld3d` for upstream,
 `MTLD3D_FORK_REV` in `deps/mtld3d-native` for the fork. The prebuilt libraries
 come from the host-library download, and are only used when built from those
-commits (`host-deps-2` holds both libraries). `P2_NO_METAL=1` skips the Metal
+commits (`host-deps-3` holds both libraries). `P2_NO_METAL=1` skips the Metal
 renderer.
 
 By hand, follow the [manual build](usage.md#manual-build) after setting

@@ -132,12 +132,12 @@ MTLD3D_REV="1f20e12c23e6cc1797b3a5c58e435665ffba50cf"   # v0.21.1, pinned
 MTLD3D_MIN_MACOS=26                                      # upstream's deployment target
 MTLD3D_FORK_URL="https://github.com/kanapitsas/mtld3d.git"
 MTLD3D_FORK_REV="101f37d3d45c760e95e20176f758b9d309c23885"   # feat/native-host, pinned
-# Prebuilt host libraries and the Metal libraries (host-deps-2: upstream's
+# Prebuilt host libraries and the Metal libraries (host-deps-3: upstream's
 # libd3d9 and the fork's libd3d9metal; host-deps-1 had the fork's only); see
 # tools/build_host_deps.sh, whose BUNDLE_VERSION this matches.
-HOST_DEPS_NAME="p2-host-deps-2-macos-arm64"
-HOST_DEPS_URL="${P2_HOST_DEPS_URL:-https://github.com/kanapitsas/source-recomp/releases/download/host-deps-2/$HOST_DEPS_NAME.tar.xz}"
-HOST_DEPS_SHA256="bd9eb604498f75b5e85a34d2a5fa019008bd6408a4165578c01901d65c13f822"
+HOST_DEPS_NAME="p2-host-deps-3-macos-arm64"
+HOST_DEPS_URL="${P2_HOST_DEPS_URL:-https://github.com/kanapitsas/source-recomp/releases/download/host-deps-3/$HOST_DEPS_NAME.tar.xz}"
+HOST_DEPS_SHA256="3067e99de75a8d7dbafcce3112b6c9db40244517b2ecb889659cf67fe0d117c9"
 
 step() { printf '\n==> %s\n' "$*"; }
 # One line each (the installer shows the last "error:" line and collects the
